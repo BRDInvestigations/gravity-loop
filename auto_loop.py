@@ -26,7 +26,6 @@ AMENDMENTS_PATH = "gold_bundle/AMENDMENTS_LOG.md"
 PROPOSAL_PATH   = "gold_bundle/MAIN_THEORY_PROPOSAL.md"
 CODE_LOG_PATH   = "gold_bundle/CODE_EVOLUTION_LOG.md"
 
-# 3 discovery cycles + 1 proposal + 1 Hydrogen-HIGH Architect review = 5 calls/burst (40/day)
 CYCLES_PER_RUN = int(os.environ.get("CYCLES_PER_RUN", "3"))
 
 RUN_TELEMETRY = {
@@ -70,6 +69,8 @@ SEED_CATALOGS = [
     {"id": "J/ApJ/754/119",   "regime": "GALAXY_CLUSTER", "name": "Xray_Cluster_Gas_Fraction_Landry2013"},
     {"id": "J/ApJ/744/41",    "regime": "GRAV_LENSING",   "name": "BELLS_Strong_Lensing_EinsteinRadii_Brownstein2012"},
     {"id": "J/ApJ/824/86",    "regime": "GRAV_LENSING",   "name": "SL2S_Strong_Lensing_Sonnenfeld2015"},
+    {"id": "J/ApJ/851/48",    "regime": "GRAV_LENSING",   "name": "BELLS_GALLERY_Strong_Lensing_Shu2016"},
+    {"id": "J/ApJ/777/98",    "regime": "GRAV_LENSING",   "name": "SL2S_Galaxy_Scale_Lenses_Sonnenfeld2013"},
     {"id": "J/A+A/678/A208",  "regime": "ROTATION_CURVE", "name": "Gaia_DR3_MilkyWay_Jiao2023"},
     {"id": "J/AJ/154/7",      "regime": "ROTATION_CURVE", "name": "LITTLE_THINGS_3D_Barolo_Iorio2017"},
 ]
@@ -254,6 +255,8 @@ DEFAULT_STATE = {
             "DiskMass kinematics",
             "3D-Barolo HI",
             "Verheijen Ursa Major",
+            "galaxies HI rotation curve",
+            "VLA HI kinematics",
         ],
         "GRAV_LENSING": [
             "SLACS lens",
@@ -261,6 +264,9 @@ DEFAULT_STATE = {
             "Bolton SLACS",
             "Sonnenfeld SL2S",
             "Shu BELLS",
+            "strong lensing Einstein radius",
+            "BELLS GALLERY lens",
+            "SL2S galaxy lens",
             "Einstein radius dispersion",
         ],
         "GALAXY_CLUSTER": [
@@ -271,6 +277,8 @@ DEFAULT_STATE = {
             "Planck SZ M500",
             "MCXC cluster M500",
             "Chandra cluster Mgas",
+            "X-ray cluster Mgas M500",
+            "hydrostatic mass M500 cluster",
         ],
         "RELATIVITY_ARXIV": [
             "Skordis Zlosnik AeST CMB",
@@ -636,12 +644,16 @@ def discover_next_target(tested_ids, state, target_regime, cycle_num, api_keys=N
                 return {"id": kw, "regime": target_regime, "name": f"AI_Direct_{kw.replace('/', '_')}"}
 
             found_any_new = False
+            mirror_responded = False
             for srv in get_ranked_mirrors(state)[:3]:
+                if mirror_responded:
+                    break
                 for short_kw in simplify_vizier_keyword(kw):
                     try:
                         v = Vizier(vizier_server=srv, timeout=14)
                         found = v.find_catalogs(short_kw, max_catalogs=45)
                         record_mirror_result(state, srv, True)
+                        mirror_responded = True
                         if not found:
                             continue
                         for cat_id, cat_info in found.items():
@@ -745,7 +757,8 @@ def has_usable_physics_columns(dfs, regime, cat_name=""):
         "absorber", "ly{alpha}", "lyalpha", "qso_", "quasar", "point_source",
         "x-ray_sources_in_m", "pulsar", "supernov", "exoplanet", "jovian",
         "planets_rv", "activity_index", "radial_veloc", "eclipsing", "yso",
-        "agb", "brown_dwarf", "binary_star", "cepheid", "rr_lyrae", "transit"
+        "agb", "brown_dwarf", "binary_star", "cepheid", "rr_lyrae", "transit",
+        "spectrum", "spectra", "sed_", "snells"
     )
     if any(m in desc_l for m in off_topic_markers):
         return False, f"Off-topic catalogue title ({cat_name[:35]})"
@@ -774,10 +787,13 @@ def has_usable_physics_columns(dfs, regime, cat_name=""):
         return ok, "No kinematic/HI velocity columns detected"
 
     if regime == "GRAV_LENSING":
+        is_1d_spectrum = has_col({"wave", "wavelength", "lambda", "angstrom", "flam", "fnu"}) and not has_col({"thetae", "theta_e", "rein", "einstein", "mein"}, ("theta", "einst", "rein"))
+        if is_1d_spectrum:
+            return False, "1D spectroscopic wavelength table without Einstein radius columns"
         has_lens = has_col(
-            {"re", "rein", "re_kpc", "thetae", "theta_e", "einstein", "lens", "kappa", "shear", "gamma", "zl", "zs", "zlens", "zsrc", "mein"},
-            ("re_", "rein", "theta", "einst", "kappa", "shear", "lens", "m_ein")
-        )
+            {"rein", "re_kpc", "thetae", "theta_e", "einstein", "lens", "zlens", "zsrc", "mein"},
+            ("re_", "rein", "theta", "einst", "lens", "m_ein")
+        ) or (has_col({"re"}) and has_col({"zl", "zs"}))
         has_mass = has_col(
             {"sigma", "sigmav", "sigma0", "sig0", "sigv", "sige", "vdisp", "v_disp", "mass", "mstar", "logm", "logmc", "logms", "logmstar", "ml", "m200", "m500", "mtot", "mdyn", "m_star"},
             ("sigma", "sig", "vdisp", "mstar", "logm", "m200", "m500", "ml", "mdyn")
@@ -799,7 +815,6 @@ def has_usable_physics_columns(dfs, regime, cat_name=""):
             return False, "Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns"
         return True, "OK"
 
-
     return True, "OK"
 
 def compute_saved_benchmarks(params):
@@ -810,6 +825,7 @@ def compute_saved_benchmarks(params):
     3) LITTLE THINGS 15 Inclined Dwarfs
     4) SLACS X 85 Strong Gravitational Lenses (Exact 1D Stieltjes-Abel 2D Cylindrical Projection)
     5) Early-Universe CMB Acoustic Peak ODE Integrator (75-mode Ma-Bertschinger Solver)
+    Plus non-blocking Planck-ESZ X-ray cluster baryon-fraction diagnostic.
     """
     g_dag     = float(params.get("g_dag_ms2", 1.28825e-10))
     g_scr     = float(params.get("g_screen_ms2", 9.625e-10))
@@ -922,6 +938,22 @@ def compute_saved_benchmarks(params):
                     scores["slacs_abel_dex_rmse"] = round(dex_rmse, 3)
         except Exception as e:
             scores["slacs_error"] = str(e)[:100]
+
+    esz_path = "data/J_ApA_674_A48_fgas-esz.csv"
+    if os.path.exists(esz_path):
+        try:
+            esz = pd.read_csv(esz_path)
+            fg_col = next((c for c in esz.columns if "fgas" in c.lower() and not c.lower().startswith(("e_", "b_", "l_", "u_"))), None)
+            if fg_col:
+                fg_vals = pd.to_numeric(esz[fg_col], errors="coerce").dropna()
+                fg_vals = fg_vals[(fg_vals > 0.01) & (fg_vals < 0.5)]
+                if len(fg_vals) >= 20:
+                    mean_fg = float(fg_vals.mean())
+                    scores["cluster_esz_n"] = int(len(fg_vals))
+                    scores["cluster_esz_mean_fgas"] = round(mean_fg, 4)
+                    scores["cluster_cosmic_fb_shortfall"] = round(0.157 / (mean_fg * max(alpha_c, 0.1)), 3)
+        except Exception as e:
+            scores["cluster_esz_error"] = str(e)[:100]
 
     return scores
 
@@ -1331,7 +1363,7 @@ def run_single_cycle(api_keys, burst_index):
     for pillar_offset in range(len(regimes)):
         active_regime = regimes[(primary_idx + pillar_offset) % len(regimes)]
         for inner_try in range(10):
-            cand = discover_next_target(tested, state, active_regime, max_cycle + inner_try, api_keys=api_keys, kw_offset=inner_try // 2)
+            cand = discover_next_target(tested, state, active_regime, max_cycle + inner_try, api_keys=api_keys, kw_offset=inner_try)
             if not cand:
                 break
 

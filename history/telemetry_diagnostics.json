@@ -1,21 +1,30 @@
 {
-  "timestamp_utc": "2026-11-28T16:08:00.084726+00:00",
+  "timestamp_utc": "2026-11-28T16:50:46.780710+00:00",
   "cycles_attempted": 3,
   "cycles_succeeded": 3,
   "503_spikes": 0,
   "429_switches": 1,
   "json_latex_repairs": 0,
-  "mirror_failures": [],
+  "mirror_failures": [
+    "vizier.idia.ac.za",
+    "vizier.idia.ac.za",
+    "vizier.idia.ac.za"
+  ],
   "prefilter_skips": [
-    "J/A+A/559/A33:No kinematic/HI velocity columns detected",
-    "J/ApJ/660/146:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/681/1017:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/742/48:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/749/38:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/777/97:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/785/144:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/A+A/644/A93:Too few rows (1)",
-    "J/MNRAS/435/1265:No cluster M_gas/M_500/T_X/dispersion columns detected"
+    "J/A+A/651/A84:No kinematic/HI velocity columns detected",
+    "J/A+A/697/A98:No kinematic/HI velocity columns detected",
+    "J/A+A/672/A55:Too few rows (2)",
+    "J/A+A/675/A37:Too few rows (1)",
+    "J/AJ/112/2471:No kinematic/HI velocity columns detected",
+    "J/ApJ/797/138:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/ApJ/806/268:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/ApJS/282/18:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "VII/4A:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/A+A/562/A86:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/A+A/562/A86/macs1206:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/ApJS/219/18:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/MNRAS/404/325:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/ApJ/819/114:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns"
   ],
   "exceptions": []
 }

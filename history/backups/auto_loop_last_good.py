@@ -603,7 +603,7 @@ def ask_ai_recovery_queries(api_keys, regime, failed_list):
         print(f"AI recovery query planner skipped: {e}")
         return []
 
-def discover_next_target(tested_ids, state, target_regime, cycle_num, api_keys=None):
+def discover_next_target(tested_ids, state, target_regime, cycle_num, api_keys=None, kw_offset=0):
     if target_regime == "RELATIVITY_ARXIV":
         rk = state.get("regime_keywords", DEFAULT_STATE["regime_keywords"])
         exhausted = set(state.get("exhausted_keywords", []))
@@ -626,6 +626,9 @@ def discover_next_target(tested_ids, state, target_regime, cycle_num, api_keys=N
     kw_list = [k for k in rk.get(target_regime, ["HI rotation curves"]) if k not in exhausted]
     if not kw_list:
         kw_list = list(DEFAULT_STATE["regime_keywords"].get(target_regime, ["HI rotation curves"]))
+    if kw_list and kw_offset > 0:
+        rot = kw_offset % len(kw_list)
+        kw_list = kw_list[rot:] + kw_list[:rot]
 
     for round_idx in range(2):
         for kw in list(kw_list):
@@ -740,7 +743,9 @@ def has_usable_physics_columns(dfs, regime, cat_name=""):
     desc_l = cat_name.lower()
     off_topic_markers = (
         "absorber", "ly{alpha}", "lyalpha", "qso_", "quasar", "point_source",
-        "x-ray_sources_in_m", "pulsar", "supernov", "exoplanet", "eclipsing", "yso", "agb"
+        "x-ray_sources_in_m", "pulsar", "supernov", "exoplanet", "jovian",
+        "planets_rv", "activity_index", "radial_veloc", "eclipsing", "yso",
+        "agb", "brown_dwarf", "binary_star", "cepheid", "rr_lyrae", "transit"
     )
     if any(m in desc_l for m in off_topic_markers):
         return False, f"Off-topic catalogue title ({cat_name[:35]})"
@@ -770,23 +775,30 @@ def has_usable_physics_columns(dfs, regime, cat_name=""):
 
     if regime == "GRAV_LENSING":
         has_lens = has_col(
-            {"re", "rein", "re_kpc", "thetae", "theta_e", "einstein", "lens", "kappa", "shear", "gamma", "zl", "zs"},
-            ("re_", "rein", "thetae", "theta_e", "einst", "kappa", "shear", "lens")
+            {"re", "rein", "re_kpc", "thetae", "theta_e", "einstein", "lens", "kappa", "shear", "gamma", "zl", "zs", "zlens", "zsrc", "mein"},
+            ("re_", "rein", "theta", "einst", "kappa", "shear", "lens", "m_ein")
         )
         has_mass = has_col(
-            {"sigma", "sigmav", "vdisp", "mass", "mstar", "logm", "logmc", "logms", "ml", "m200", "m500", "mtot", "mdyn", "m_star"},
-            ("sigma", "vdisp", "mstar", "logm", "m200", "m500", "ml")
+            {"sigma", "sigmav", "sigma0", "sig0", "sigv", "sige", "vdisp", "v_disp", "mass", "mstar", "logm", "logmc", "logms", "logmstar", "ml", "m200", "m500", "mtot", "mdyn", "m_star"},
+            ("sigma", "sig", "vdisp", "mstar", "logm", "m200", "m500", "ml", "mdyn")
         )
         if not (has_lens and has_mass):
             return False, "Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns"
         return True, "OK"
 
     if regime == "GALAXY_CLUSTER":
-        ok = has_col(
-            {"mgas", "m500", "m200", "mhyd", "mvir", "mtot", "fgas", "tx", "kt", "vdisp", "sigmav", "r500", "r200", "m_gas", "m_500"},
-            ("mgas", "m500", "m200", "mhyd", "mvir", "fgas", "r500", "r200", "vdisp")
+        has_baryon = has_col(
+            {"mgas", "m_gas", "mg500", "fgas", "f_gas", "ne", "nh", "rhogas", "mbar", "mstar"},
+            ("mgas", "m_gas", "mg500", "fgas", "f_gas", "rhogas", "mbar")
         )
-        return ok, "No cluster M_gas/M_500/T_X/dispersion columns detected"
+        has_tot = has_col(
+            {"m500", "m200", "mhyd", "mvir", "mtot", "mlens", "m_500", "r500", "r200", "kt", "tx", "vdisp", "sigmav"},
+            ("m500", "m200", "mhyd", "mvir", "mtot", "r500", "r200", "vdisp")
+        )
+        if not (has_baryon and has_tot):
+            return False, "Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns"
+        return True, "OK"
+
 
     return True, "OK"
 
@@ -1318,8 +1330,8 @@ def run_single_cycle(api_keys, burst_index):
 
     for pillar_offset in range(len(regimes)):
         active_regime = regimes[(primary_idx + pillar_offset) % len(regimes)]
-        for inner_try in range(6):
-            cand = discover_next_target(tested, state, active_regime, max_cycle + inner_try, api_keys=api_keys)
+        for inner_try in range(10):
+            cand = discover_next_target(tested, state, active_regime, max_cycle + inner_try, api_keys=api_keys, kw_offset=inner_try // 2)
             if not cand:
                 break
 
@@ -1517,12 +1529,17 @@ def main():
     save_telemetry()
     if completed_in_burst > 0:
         try:
-            time.sleep(12)
             state = load_or_init_state()
             _, _, all_records = load_history_meta()
             scores = compute_saved_benchmarks(state)
-            update_living_proposal(api_keys, state, scores, all_records)
+            recent_verdicts = [str(r.get("verdict", "")) for r in all_records[-completed_in_burst:]]
+            if any(v and v != "CATALOG_METADATA_ONLY" for v in recent_verdicts):
+                time.sleep(12)
+                update_living_proposal(api_keys, state, scores, all_records)
+            else:
+                print("All cycles in burst were CATALOG_METADATA_ONLY; skipping proposal rewrite to save API quota.")
             rebuild_gold_bundle(state, scores, all_records)
+
         except Exception as e:
             RUN_TELEMETRY["exceptions"].append(traceback.format_exc()[-800:])
             save_telemetry()
