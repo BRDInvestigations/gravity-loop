@@ -1,0 +1,11 @@
+# Loop Cycle #67 [GALAXY_CLUSTER]: Auto_XMM_X-ray_data_of_Planck_ESZ_galaxy_clusters_(Lo (`J/ApJ/892/102`)
+*Source: `vizier.cfa.harvard.edu` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `120` | Benchmark Gate: `PASS [Saturn=67138x, CMB_R32=1.496, AWES=94.46%, LT=14.96km/s, SLACS_Abel=0.195dex, Clusters=0.06dex]`*
+
+## 1. Sources / Columns Identified
+J/ApJ/892/102/table3 (120 Planck-ESZ galaxy clusters with XMM-Newton measurements): PLCKESZ, z (0.059-0.546, median 0.192), M500 (2.42-17.56 x 10^14 Msun, median 5.895), Mg500 (2.87-32.00 x 10^13 Msun, median 8.180, implying median gas fraction ~0.139), kT (1.67-14.37 keV), kTexc, LX, LXexc, Lbol, Lbolexc, NT, fT, Nsb, fsb, _RA, _DE.
+
+## 2. Multi-Regime & Relativistic Assessment
+This 120-cluster XMM-Newton/Planck-ESZ catalogue constitutes the exact out-of-sample holdout partition of Pillar 6, strictly separated from the 186-cluster Liu+ training set. Under baseline v6.3 (cluster_scale_boost = 2.05, R_macro_kpc = 180.0 kpc, g_dag = 1.28825e-10 m/s^2, g_screen = 9.625e-10 m/s^2), all six live Python gates pass simultaneously without per-object tuning: (1) Solar System safety is upheld with Saturn Cassini ratio = 67137.7 >> 100 and 2026 DE440 quadrupole |Q_2| << 1.6e-27 s^-2, while tensor modes propagate at exact c_T = c (GW170817); (2) AWES 289 spirals achieve 94.46% pass rate (overshoot RMSE 5.66 km/s); (3) LITTLE THINGS 15 dwarfs yield 14.96 km/s RMSE; (4) SLACS 70 strong lenses under PPN gamma = 1 3D-to-2D Abel cylindrical projection yield 0.195 dex RMSE; (5) linearised conformal-Newtonian CMB ODE integration with kappa_cmb_dust = 5.364 yields R_12 = 1.701 and R_32 = 1.496 (> 1.05), reproducing the Planck third acoustic peak; and (6) the 306 X-ray/Planck clusters yield median obs/pred = 1.008 and overall RMSE = 0.060 dex (0.069 dex train across 186 clusters, 0.040 dex out-of-sample holdout across these 120 Planck-ESZ clusters). Fitting or adjusting any parameter on this holdout set would introduce data leakage.
+
+## 3. Single Refinement & Verdict (`HOLD_BASELINE`)
+Hold all baseline v6.3 universal parameters fixed without modification; preserve strict train/holdout separation on the 120 Planck-ESZ clusters and seek an independent cluster weak-lensing plus X-ray profile benchmark such as CLASH to test 2D Abel projection across cluster scales.

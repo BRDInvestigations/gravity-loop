@@ -1,0 +1,11 @@
+# Loop Cycle #69 [ROTATION_CURVE]: Auto_The_DiskMass_Survey_(DMS)._XI._Full_Ha_sample_(S (`J/ApJS/276/59`)
+*Source: `vizier.cfa.harvard.edu` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `3125` | Benchmark Gate: `PASS [Saturn=67138x, CMB_R32=1.496, AWES=94.46%, LT=14.96km/s, SLACS_Abel=0.195dex, Clusters=0.06dex]`*
+
+## 1. Sources / Columns Identified
+Table sample (125 rows): UGC, Nobs, N, sigMod, inc, e_inc, f_inc, phi0, e_phi0, Vrot, e_Vrot, hrot, e_hrot, f_hrot, Vsys, e_Vsys, Aphi, Arc, Kmag, Dist, KMag, iiTF, _RA, _DE. Table table7 (3000 rows): UGC, R, N, P, A, C, oRA, oDE, EWg, EWsum, logmuN, e_logmuN, VelN, e_VelN, sigmaN, e_sigmaN, logmuB, e_logmuB, VelB, e_VelB, sigmaB, e_sigmaB.
+
+## 2. Multi-Regime & Relativistic Assessment
+J/ApJS/276/59 provides DiskMass Survey H-alpha IFU kinematics for 125 nearly face-on spiral galaxies (mean inc=30.71 deg, range 14.5-47.5 deg, with 40 lacking fitted kinematic inclinations; mean Vrot=80.26 km/s, KMag=-24.8 to -16.09, Dist=1.8-181.4 Mpc) plus 3000 raw fibre-level narrow/broad emission-line measurements (median sigmaN=20.4 km/s) in table7. Because the catalogue omits resolved radial HI gas profiles V_gas(R) and multi-band stellar surface-density decompositions V_disk(R), and suffers severe sin(i) deprojection degeneracies at low inclination, it cannot constrain universal rotation-curve parameters without introducing per-galaxy free tuning. Consequently, all six live Python gates remain at their verified baseline: Saturn Cassini/DE440 Q2 safety ratio 67137.7 (>100), AWES 289 spirals at 94.46% pass (5.66 km/s overshoot RMSE), LITTLE THINGS 15 dwarfs at 14.96 km/s RMSE, SLACS 70 2D Abel-projected strong lenses (Phi=Psi, PPN gamma=1) at 0.195 dex RMSE, CMB acoustic ODE integration with R_12=1.701 and R_32=1.496 (>1.05), and 306 X-ray/Planck clusters at 0.060 dex overall RMSE (0.069 dex across 186 Liu+ training clusters and 0.040 dex across 120 Planck-ESZ holdout clusters, median obs/pred 1.008).
+
+## 3. Single Refinement & Verdict (`HOLD_BASELINE`)
+Hold all universal parameters at the v6.3 baseline; do not fit face-on H-alpha velocity amplitudes without resolved HI gas and stellar surface-density radial profiles, preserving strict zero-free-parameter integrity across all six pillars.
