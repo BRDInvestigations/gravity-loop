@@ -40,7 +40,7 @@ jobs:
         run: |
           git config user.name "Gravity Loop Bot"
           git config user.email "actions@github.com"
-          git add data/ history/
+          git add data/ history/ gold_bundle/         
           git diff --staged --quiet || git commit -m "Auto-run gravity loop update"
           git pull --rebase origin main
           git push
