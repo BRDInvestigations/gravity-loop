@@ -2,13 +2,13 @@ name: Automated Gravity Discovery Loop
 
 on:
   schedule:
-    - cron: '15 */6 * * *'
+    - cron: '15 */3 * * *'
   workflow_dispatch:
     inputs:
       cycles_per_run:
-        description: 'Number of discovery cycles to run in this burst (default 4)'
+        description: 'Number of discovery cycles to run in this burst (default 5)'
         required: false
-        default: '4'
+        default: '5'
 
 permissions:
   contents: write
@@ -32,7 +32,7 @@ jobs:
       - name: Crawl next dataset and test 3D Sphere Equation
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          CYCLES_PER_RUN: ${{ github.event.inputs.cycles_per_run || '4' }}
+          CYCLES_PER_RUN: ${{ github.event.inputs.cycles_per_run || '5' }}
         run: python -u auto_loop.py
 
       - name: Save downloaded data and report back to folder
@@ -40,7 +40,7 @@ jobs:
         run: |
           git config user.name "Gravity Loop Bot"
           git config user.email "actions@github.com"
-          git pull --rebase origin main || true
           git add data/ history/
           git diff --staged --quiet || git commit -m "Auto-run gravity loop update"
+          git pull --rebase origin main
           git push
