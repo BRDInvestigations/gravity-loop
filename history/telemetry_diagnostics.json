@@ -1,19 +1,24 @@
 {
-  "timestamp_utc": "2026-11-28T15:29:29.614891+00:00",
-  "cycles_attempted": 3,
-  "cycles_succeeded": 3,
+  "timestamp_utc": "2026-11-28T15:54:21.113423+00:00",
+  "cycles_attempted": 1,
+  "cycles_succeeded": 1,
   "503_spikes": 4,
   "429_switches": 1,
   "json_latex_repairs": 0,
   "mirror_failures": [],
   "prefilter_skips": [
-    "J/ApJ/797/106:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/801/44:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/841/7:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/859/58:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/868/129:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/878/55:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/867/12:No cluster M_gas/M_500/T_X/dispersion columns detected"
+    "J/ApJ/810/116:Off-topic catalogue title (Auto_S-type_AGB_stars_in_SMC_(Boyer)",
+    "J/ApJ/837/176:No kinematic/HI velocity columns detected",
+    "J/ApJ/923/232:No kinematic/HI velocity columns detected",
+    "J/ApJ/944/L5:No kinematic/HI velocity columns detected",
+    "J/ApJ/954/152:No kinematic/HI velocity columns detected",
+    "J/ApJS/92/125:Off-topic catalogue title (Auto_Post-AGB_evolution_(Vassiliadi)",
+    "J/ApJ/928/192:Off-topic catalogue title (Auto_A_list_of_GAMA_0.1<z<0.35_quas)",
+    "J/ApJ/961/186:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/ApJ/962/100:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/ApJS/278/51:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/A+A/528/A12:Off-topic catalogue title (Auto_QSOs_CaII_absorbers_(Richter+,)",
+    "J/A+A/546/A79:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns"
   ],
   "exceptions": []
 }

@@ -136,7 +136,8 @@
       "X-COP hydrostatic mass",
       "HIFLUGCS cluster gas mass",
       "Eckert X-COP gas profile",
-      "X-COP cluster profiles"
+      "X-COP cluster profiles",
+      "X-COP gas profiles"
     ],
     "RELATIVITY_ARXIV": [
       "relativistic MOND CMB gravitational waves",
