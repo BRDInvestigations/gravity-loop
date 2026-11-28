@@ -1,0 +1,144 @@
+{
+  "overall_blind_exam_passed": false,
+  "equation_version": "v6.3_SelfHealing_6Pillar_ODE_Abel_Cluster_Echo",
+  "frozen_constants": {
+    "equation_version": "v6.3_SelfHealing_6Pillar_ODE_Abel_Cluster_Echo",
+    "g_dag_ms2": 1.28825e-10,
+    "g_screen_ms2": 9.625e-10,
+    "kappa": 0.5492,
+    "beta": -0.0366,
+    "y_disk_spiral": 0.435,
+    "y_etg_spheroid": 0.854,
+    "cluster_scale_boost": 2.05,
+    "R_macro_kpc": 180.0,
+    "kappa_cmb_dust": 5.364
+  },
+  "blacklisted_catalog_count": 69,
+  "total_blind_objects": 160,
+  "sealed_utc": "2026-11-28 20:11:37 UTC",
+  "unmasked_utc": "2026-11-28 20:11:38 UTC",
+  "sealed_csv_sha256": "66686f3eede1516beeb849ba11320e3c5f83b23856d17cc1c7e9241db1c142b4",
+  "suite_scores": [
+    {
+      "suite": "GALAXY_ROTATION",
+      "n_objects": 160,
+      "catalogs_tested": [
+        "J/MNRAS/495/58"
+      ],
+      "unit": "km/s",
+      "echo_rmse": 23.48,
+      "newton_rmse": 47.481,
+      "mond_rmse": 23.291,
+      "echo_dex_rmse": 0.089,
+      "newton_dex_rmse": 0.28,
+      "mond_dex_rmse": 0.09,
+      "echo_obs_pred_median": 1.03,
+      "echo_within_target_band_pct": 83.1,
+      "echo_head_to_head_win_vs_newton_pct": 81.2,
+      "echo_head_to_head_win_vs_mond_pct": 55.0,
+      "suite_passed": true
+    },
+    {
+      "suite": "STRONG_LENSING_2D_ABEL",
+      "n_objects": 0,
+      "status": "NO_DATA_AVAILABLE"
+    },
+    {
+      "suite": "XRAY_CLUSTERS_AND_GROUPS",
+      "n_objects": 0,
+      "status": "NO_DATA_AVAILABLE"
+    }
+  ],
+  "out_of_grid_stress_tests": {
+    "planets": [
+      {
+        "planet": "Mercury",
+        "au": 0.3871,
+        "echo_frac_drift": 5.625342157382115e-309,
+        "mond_frac_drift": 3.0321707693811794e-09,
+        "ephemeris_bound": 1e-10,
+        "echo_pass": true,
+        "mond_pass": false
+      },
+      {
+        "planet": "Venus",
+        "au": 0.7233,
+        "echo_frac_drift": 1.051100486291537e-308,
+        "mond_frac_drift": 1.0586300692070992e-08,
+        "ephemeris_bound": 1e-10,
+        "echo_pass": true,
+        "mond_pass": false
+      },
+      {
+        "planet": "Earth",
+        "au": 1.0,
+        "echo_frac_drift": 1.4532012806464003e-308,
+        "mond_frac_drift": 2.0235190405173786e-08,
+        "ephemeris_bound": 5e-11,
+        "echo_pass": true,
+        "mond_pass": false
+      },
+      {
+        "planet": "Mars",
+        "au": 1.5237,
+        "echo_frac_drift": 2.214242791320796e-308,
+        "mond_frac_drift": 4.6979264995280255e-08,
+        "ephemeris_bound": 5e-11,
+        "echo_pass": true,
+        "mond_pass": false
+      },
+      {
+        "planet": "Jupiter",
+        "au": 5.2026,
+        "echo_frac_drift": 7.560424982690056e-308,
+        "mond_frac_drift": 5.477065550335327e-07,
+        "ephemeris_bound": 1e-09,
+        "echo_pass": true,
+        "mond_pass": false
+      },
+      {
+        "planet": "Saturn",
+        "au": 9.5549,
+        "echo_frac_drift": 1.3885192916450322e-307,
+        "mond_frac_drift": 1.8473908715203841e-06,
+        "ephemeris_bound": 1e-09,
+        "echo_pass": true,
+        "mond_pass": false
+      },
+      {
+        "planet": "Uranus",
+        "au": 19.218,
+        "echo_frac_drift": 2.7927622211470966e-307,
+        "mond_frac_drift": 7.473437996576073e-06,
+        "ephemeris_bound": 5e-08,
+        "echo_pass": true,
+        "mond_pass": false
+      },
+      {
+        "planet": "Neptune",
+        "au": 30.11,
+        "echo_frac_drift": 4.3755890560243555e-307,
+        "mond_frac_drift": 1.8345132261811463e-05,
+        "ephemeris_bound": 5e-08,
+        "echo_pass": true,
+        "mond_pass": false
+      }
+    ],
+    "all_8_planets_echo_pass": true,
+    "all_8_planets_mond_pass": false,
+    "cmb_160mode_echo": {
+      "num_peaks_resolved": 14,
+      "R_12": 1.69,
+      "R_32": 1.512,
+      "R_42": 0.857
+    },
+    "cmb_160mode_baryon_only": {
+      "num_peaks_resolved": 19,
+      "R_12": 1.036,
+      "R_32": 0.802,
+      "R_42": 0.617
+    },
+    "cmb_echo_pass": true
+  },
+  "report_writer_used": "gemini-4-hydrogen (Key #2)"
+}
