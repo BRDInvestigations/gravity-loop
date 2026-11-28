@@ -1,0 +1,11 @@
+# Loop Cycle #43 [GALAXY_CLUSTER]: Auto_Sparsity_&_gas_mass_fraction_of_galaxy_clusters_ (`J/ApJ/911/82`)
+*Source: `vizier.cfa.harvard.edu` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `423` | Benchmark Gate: `PASS [Saturn=67138x, CMB_R32=1.496, AWES=95.16%, LT=14.96km/s, SLACS_Abel=0.2dex]`*
+
+## 1. Sources / Columns Identified
+J/ApJ/911/82/table1 (317 rows): Name, z, M200c, e_M200c, M500c, e_M500c, S200500, e_S200500, LC2, XLSSC, SimbadName, NED, _RA, _DE. J/ApJ/911/82/table2 (106 rows): Name, z, fgas, e_fgas, SimbadName, NED, _RA, _DE.
+
+## 2. Multi-Regime & Relativistic Assessment
+Across 317 clusters in table1 (z = 0.031 to 1.460, median 0.317), M500c spans 0.05 to 29.63 (median 2.19) and M200c spans 0.07 to 56.58 (median 3.19) in 10^14 M_sun units, yielding a tight sparsity ratio S200500 = M200c/M500c with mean 1.4812 (median 1.470, std 0.1498). In table2 (106 clusters, z = 0.0473 to 1.2350), the gas mass fraction fgas has mean 0.1231 (median 0.1300, std 0.0407), implying M_tot/M_bar ~ 6.7 to 7.7 when including ~1-2% stellar mass. For a median M500c ~ 2.19e14 M_sun cluster at R500 ~ 1 Mpc, the baseline unboosted 3D cored-sphere echo (cluster_scale_boost = 1.0, g_dag = 1.28825e-10 m/s^2) predicts sqrt(g_dag/g_bar) ~ 5.7, leaving only a modest outer-cluster deficit that cannot be calibrated robustly here because table1 and table2 are disjoint samples lacking matched radii, stellar masses, and radial X-ray gas profiles. Meanwhile, all 5 live Python benchmark gates hold firmly at baseline: GW170817 c_T = c exactly, Solar System Cassini + 2026 DE440 quadrupole bound satisfied (saturn_ratio = 67137.7 >> 100), AWES 289 spirals at 95.16% pass (5.54 km/s overshoot RMSE), LITTLE THINGS 15 dwarfs at 14.96 km/s RMSE, SLACS 2D Abel-projected strong lensing (70 lenses in live gate, Phi = Psi, PPN gamma = 1) at 0.20 dex RMSE, and the CMB conformal-Newtonian ODE solver reproducing the Planck 3rd-to-2nd acoustic peak ratio (R_12 = 1.701, R_32 = 1.496 > 1.05 with kappa_cmb_dust = 5.364).
+
+## 3. Single Refinement & Verdict (`HOLD_BASELINE`)
+Hold all universal parameters fixed; require matched radial X-ray gas, stellar BCG, and hydrostatic/lensing mass profiles (such as X-COP or CLASH) before constraining cluster_scale_boost and R_macro_kpc so zero per-object tuning is introduced.

@@ -134,7 +134,9 @@
       "MCXC cluster M500",
       "Chandra cluster Mgas",
       "X-COP hydrostatic mass",
-      "HIFLUGCS cluster gas mass"
+      "HIFLUGCS cluster gas mass",
+      "Eckert X-COP gas profile",
+      "X-COP cluster profiles"
     ],
     "RELATIVITY_ARXIV": [
       "relativistic MOND CMB gravitational waves",
@@ -150,7 +152,8 @@
       "Skordis Zlosnik AeST CMB",
       "aether scalar tensor lensing clusters",
       "screened modified gravity galaxy clusters",
-      "X-COP hydrostatic mass"
+      "X-COP hydrostatic mass",
+      "CLASH cluster gas lensing"
     ]
   },
   "search_keywords_queue": [

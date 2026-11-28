@@ -1,0 +1,11 @@
+# Loop Cycle #44 [RELATIVITY_ARXIV]: Relativity_Skordis_Zlosnik_AeST_CMB (`ARXIV/Skordis_Zlosnik_AeST_CMB_43`)
+*Source: `export.arxiv.org` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `6` | Benchmark Gate: `PASS [Saturn=67138x, CMB_R32=1.496, AWES=95.16%, LT=14.96km/s, SLACS_Abel=0.2dex]`*
+
+## 1. Sources / Columns Identified
+arXiv_ID, publication_date, title, abstract_text covering AeST Hamiltonian constraint structure (2307.15126v3), Minkowski linear stability (2109.13287v2), g-TeVeS FRW cosmology (1702.00683v1), relativistic MOND CMB consistency (2007.00082v3), c_T = c TeVeS generalisation (1905.09465v1), and CMB quadrupole polarisation bounds (astro-ph/0402474v1)
+
+## 2. Multi-Regime & Relativistic Assessment
+Theoretical literature digest confirms AeST possesses 4 first-class and 4 second-class constraints yielding 6 physical degrees of freedom with ghost-free massive vector/scalar modes on Minkowski space (instability restricted to k < mu <= 1 Mpc^-1). All 5 live Python gates remain unchanged at baseline: (1) GW170817 tensor speed satisfies c_T = c (|c_T/c - 1| < 1e-15), consistent with arXiv:1905.09465v1; (2) 2026 Cassini DE440 quadrupole bound passes safely with saturn_ratio = 67137.7 (>> 100) via exp(-g_bar/g_screen) suppression; (3) AWES 289 spirals pass at 95.16% (overshoot RMSE 5.54 km/s) and LITTLE THINGS 15 dwarfs achieve RMSE 14.96 km/s; (4) SLACS 2D Abel-projected strong lensing yields 0.20 dex RMSE across 70 lenses under PPN gamma = 1 (Phi = Psi), while X-ray galaxy cluster dynamics await direct X-COP/CLASH gas-profile testing with cluster_scale_boost = 1.0 and R_macro_kpc = 200.0; (5) linear conformal-Newtonian CMB ODE integration yields R_12 = 1.701 and R_32 = 1.496 (> 1.05 threshold) via kappa_cmb_dust = 5.364. No new observational data or quantitative improvements are present in these abstracts to warrant altering universal constants.
+
+## 3. Single Refinement & Verdict (`HOLD_BASELINE`)
+Hold all numerical parameters at v6.1 baseline while structurally decoupling the cosmological dust-like quadratic term K_2*(Q - Q_0)^2 from the Solar-System-screened spatial gradient term F(Y)*exp(-|grad Phi|/g_screen) in the action documentation, ensuring linear cosmological perturbations retain kappa_cmb_dust = 5.364 without exponential suppression.
