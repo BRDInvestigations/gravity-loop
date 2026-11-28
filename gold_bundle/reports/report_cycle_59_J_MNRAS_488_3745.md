@@ -1,0 +1,11 @@
+# Loop Cycle #59 [GRAV_LENSING]: Auto_Galaxy-scale_strong_gravitational_lensing_sample (`J/MNRAS/488/3745`)
+*Source: `vizier.cfa.harvard.edu` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `161` | Benchmark Gate: `PASS [Saturn=67138x, CMB_R32=1.496, AWES=94.46%, LT=14.96km/s, SLACS_Abel=0.195dex, Clusters=0.06dex]`*
+
+## 1. Sources / Columns Identified
+Name, zl, zs, thetaE, thetaeff, slit, Fiberrad, thetaap, sigap, e_sigap, Survey, SimbadName, _RA, _DE (161 strong galaxy-scale lenses across LSD, SL2S, SLACS, S4TM, BELLS, and BELLS GALLERY in J/MNRAS/488/3745/tablea1; lacks stellar photometry, luminosity, and baryonic mass columns).
+
+## 2. Multi-Regime & Relativistic Assessment
+The 161-lens compilation in J/MNRAS/488/3745/tablea1 spans zl from 0.0625 to 1.0040 (mean 0.3411), zs from 0.1970 to 3.5950 (mean 1.1930), Einstein radii thetaE from 0.36 to 2.55 arcsec (mean 1.1506 arcsec), effective radii thetaeff from 0.31 to 4.80 arcsec (mean 1.6891 arcsec), and aperture velocity dispersions sigap from 98 to 396 km/s (mean 238.87 km/s). Because this catalogue omits stellar luminosities, multiband photometry, and baryonic masses M_atoms, it cannot independently drive the zero-free-parameter 3D-to-2D Abel lensing projection M_cyl(<R_E) without introducing per-object mass-to-light tuning, which our anti-overfitting protocol forbids. Meanwhile, all six live Python gates remain satisfied at baseline v6.3: GW170817 tensor speed satisfies exact c_T = c; the 2026 Cassini DE440 quadrupole bound holds safely with saturn_ratio = 67137.7 (g_Sun/g_screen >> 100 and |Q_2| << 1.6e-27 s^-2); AWES (289 spirals, 94.46% pass, 5.66 km/s overshoot RMSE) and LITTLE THINGS (15 dwarfs, 14.96 km/s RMSE) remain intact; SLACS 70-lens 2D Abel strong lensing achieves 0.195 dex RMSE under PPN gamma = 1; the 306 X-ray/Planck clusters yield median obs/pred = 1.008 with 0.069 dex RMSE on the 186 Liu+ training set and 0.040 dex RMSE on the 120 Planck-ESZ holdout; and the coupled conformal-Newtonian CMB ODE solver with kappa_cmb_dust = 5.364 yields R_12 = 1.701 and R_32 = 1.496 (> 1.05).
+
+## 3. Single Refinement & Verdict (`HOLD_BASELINE`)
+Hold all v6.3 universal parameters unchanged and cross-match the non-SLACS subsamples (SL2S, S4TM, BELLS, BELLS GALLERY) with external stellar-mass and photometry catalogues before testing 2D Abel-projected Einstein masses.

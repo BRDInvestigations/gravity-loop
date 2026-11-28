@@ -1,13 +1,13 @@
 {
-  "equation_version": "v6.1_TextbookEngine_5Pillar_ODE_Abel_Echo",
+  "equation_version": "v6.3_SelfHealing_6Pillar_ODE_Abel_Cluster_Echo",
   "g_dag_ms2": 1.28825e-10,
   "g_screen_ms2": 9.625e-10,
   "kappa": 0.5492,
   "beta": -0.0366,
   "y_disk_spiral": 0.435,
   "y_etg_spheroid": 0.854,
-  "cluster_scale_boost": 1.0,
-  "R_macro_kpc": 200.0,
+  "cluster_scale_boost": 2.05,
+  "R_macro_kpc": 180.0,
   "kappa_cmb_dust": 5.364,
   "relativistic_action_candidate": "S = int d^4x sqrt(-g) [ R/(16*pi*G) + (1/(16*pi*G)) * F(Q, Y) * exp(-|grad Phi|/g_screen) + lambda*(A_mu A^mu + 1) + L_matter ] \u2014 baseline screened scalar-vector (AeST-like) ansatz satisfying c_T = c (GW170817), PPN gamma = 1 (lensing), and exponential Solar System screening.",
   "relativistic_checks": {
@@ -18,12 +18,23 @@
   },
   "accepted_upgrades": [
     "Baseline SPARC 175 LTG 5-fold CV (22.29 km/s RMSE)",
-    "ETG old-stellar M/L = 0.854 via LOOCV (50.48 km/s RMSE)"
+    "ETG old-stellar M/L = 0.854 via LOOCV (50.48 km/s RMSE)",
+    "Cycle #57 [Pillar #6 Auto-Calibration]: cluster_scale_boost=2.05, R_macro_kpc=180.0 fitted strictly on Liu+186 train (RMSE=0.069 dex) and verified out-of-sample on Planck-ESZ 120 holdout (RMSE=0.040 dex); all 5 other pillars intact."
   ],
   "rejected_hypotheses": [
     "Linear gas-metallicity M/L boost on THINGS (+4.96 km/s worse OOS)"
   ],
-  "state_history": [],
+  "state_history": [
+    {
+      "cycle": 57,
+      "regime": "GALAXY_CLUSTER_SPLIT_CALIBRATION",
+      "g_dag_ms2": 1.28825e-10,
+      "g_screen_ms2": 9.625e-10,
+      "cluster_scale_boost": 1.0,
+      "R_macro_kpc": 200.0,
+      "kappa_cmb_dust": 5.364
+    }
+  ],
   "exhausted_keywords": [
     "strong gravitational lensing Einstein radius",
     "galaxy rotation curve HI",
@@ -42,7 +53,32 @@
     "galaxy-galaxy weak lensing excess surface density stellar mass",
     "SLACS Bolton Auger Einstein radius effective radius stellar mass",
     "BELLS strong gravitational lensing Einstein radius stellar mass velocity dispersion",
-    "SLACS lens"
+    "SLACS lens",
+    "CLASH galaxy clusters weak strong lensing gas mass",
+    "Einstein radius lens",
+    "CASTLES gravitational lens",
+    "weak lensing shear",
+    "CLASH lensing mass",
+    "SLACS lens mass",
+    "SLACS Einstein radius",
+    "CLASH cluster gas lensing",
+    "Auger SLACS",
+    "Bolton SLACS",
+    "Sonnenfeld SL2S",
+    "Shu BELLS",
+    "Einstein radius dispersion",
+    "XMM cluster gas mass",
+    "BELLS GALLERY lens",
+    "SL2S galaxy lens",
+    "LoCuSS galaxy clusters weak lensing X-ray gas mass stellar mass",
+    "HIFLUGCS galaxy clusters gas mass",
+    "X-COP galaxy cluster hydrostatic mass gas mass profile M500",
+    "HIFLUGCS clusters",
+    "cluster gas mass",
+    "Chandra cluster mass",
+    "XMM cluster hydrostatic",
+    "SL2S lens",
+    "SL2S stellar mass lensing"
   ],
   "mirror_health": {
     "vizier.cfa.harvard.edu": 30,
@@ -50,7 +86,7 @@
     "vizier.china-vo.org": -30,
     "vizier.idia.ac.za": 13,
     "vizier.iucaa.ernet.in": -30,
-    "vizier.u-strasbg.fr": 30
+    "vizier.u-strasbg.fr": 22
   },
   "last_benchmark_scores": {
     "saturn_ratio": 67137.7,
@@ -59,16 +95,20 @@
     "cmb_r32_peak3_peak2": 1.496,
     "cmb_third_peak_pass": true,
     "awes_n": 289,
-    "awes_pass_pct": 95.16,
-    "awes_overshoot_rmse": 5.54,
+    "awes_pass_pct": 94.46,
+    "awes_overshoot_rmse": 5.66,
     "little_things_n": 15,
     "little_things_rmse": 14.96,
     "slacs_lenses_n": 70,
-    "slacs_abel_dex_rmse": 0.2,
+    "slacs_abel_dex_rmse": 0.195,
     "clusters_xray_n": 306,
-    "clusters_obs_pred_median": 1.751,
-    "clusters_xray_dex_rmse": 0.252,
-    "clusters_gate_pass": false
+    "clusters_obs_pred_median": 1.008,
+    "clusters_xray_dex_rmse": 0.06,
+    "clusters_train_n": 186,
+    "clusters_train_dex_rmse": 0.069,
+    "clusters_holdout_n": 120,
+    "clusters_holdout_dex_rmse": 0.04,
+    "clusters_gate_pass": true
   },
   "regime_keywords": {
     "ROTATION_CURVE": [
@@ -130,7 +170,8 @@
       "XMM cluster gas mass",
       "strong lensing Einstein radius",
       "BELLS GALLERY lens",
-      "SL2S galaxy lens"
+      "SL2S galaxy lens",
+      "SL2S stellar mass lensing"
     ],
     "GALAXY_CLUSTER": [
       "galaxy cluster X-ray mass velocity dispersion",

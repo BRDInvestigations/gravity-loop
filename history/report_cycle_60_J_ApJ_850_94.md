@@ -1,0 +1,11 @@
+# Loop Cycle #60 [GRAV_LENSING]: Auto_Spectroscopy_of_the_fields_of_gravitational_lens (`J/ApJ/850/94`)
+*Source: `vizier.cfa.harvard.edu` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `354` | Benchmark Gate: `PASS [Saturn=67138x, CMB_R32=1.496, AWES=94.46%, LT=14.96km/s, SLACS_Abel=0.195dex, Clusters=0.06dex]`*
+
+## 1. Sources / Columns Identified
+J/ApJ/850/94/table1 (26 rows): Field, zL, zS, zS2, Img, Size (image separation), Ngr, zGr, R, Sig, rVir; table3 (328 rows): Field, Group, Nm, zGr, Sig, R, kappaeff, gammaeff, theta.
+
+## 2. Multi-Regime & Relativistic Assessment
+This catalogue provides environmental spectroscopy and line-of-sight (LOS) galaxy group kinematics around 26 strong-lensing quasar fields, with median lens redshift zL=0.4473, median source redshift zS2=1.7355, median image separation Size=1.61 arcsec, and group velocity dispersions Sig spanning 20 to 1200 km/s (median 310 km/s in table3). However, it contains neither stellar masses, luminosities, effective radii, nor X-ray gas profiles for the primary deflectors or LOS groups; the listed kappaeff (median 0.009) and gammaeff (median 0.007) are model-dependent dark-matter-halo inferences rather than direct observables. Consequently, it cannot test our 3D-to-2D Abel lensing projection against baryonic inputs. Meanwhile, the live 6-pillar Python suite remains fully green: GW170817 tensor speed satisfies c_T=c exactly, Saturn Cassini and 2026 DE440 quadrupole bounds pass with saturn_ratio=67137.7 (>>100), AWES 289 spirals achieve 94.46% pass (5.66 km/s overshoot RMSE), LITTLE THINGS 15 dwarfs achieve 14.96 km/s RMSE, SLACS 70 Abel-projected strong lenses hold 0.195 dex RMSE under PPN gamma=1, 306 X-ray/Planck clusters hold 0.060 dex RMSE overall (0.069 dex on 186 Liu+ train, 0.040 dex on 120 Planck-ESZ holdout, median obs/pred=1.008), and the conformal-Newtonian CMB ODE solver restores R_32=1.496 (>1.05) with R_12=1.701.
+
+## 3. Single Refinement & Verdict (`CATALOG_METADATA_ONLY`)
+Retain current v6.3 baseline parameters without modification; use J/ApJ/850/94 strictly as environmental LOS context and seek strong-lensing catalogues containing matched stellar masses, effective radii, and Einstein radii (e.g. SL2S or BELLS).
