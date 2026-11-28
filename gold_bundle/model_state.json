@@ -27,7 +27,13 @@
     "strong gravitational lensing Einstein radius",
     "galaxy rotation curve HI",
     "dwarf galaxy kinematics rotation",
-    "SLACS lens galaxies velocity dispersion"
+    "SLACS lens galaxies velocity dispersion",
+    "low surface brightness galaxy rotation",
+    "Halpha Fabry-Perot rotation curves",
+    "spiral galaxy mass models HI",
+    "THINGS HI rotation curves mass models radial velocity",
+    "GHASP Halpha rotation curves mass models",
+    "GHASP Halpha Fabry-Perot rotation curves mass models"
   ],
   "last_benchmark_scores": {
     "saturn_ratio": 67137.7,
@@ -49,7 +55,9 @@
       "GHASP Halpha rotation curves mass models",
       "GHASP Halpha Fabry-Perot rotation curves mass models",
       "DiskMass Survey Halpha HI rotation curves baryonic mass models",
-      "giant low surface brightness galaxy HI rotation curve baryonic mass model"
+      "giant low surface brightness galaxy HI rotation curve baryonic mass model",
+      "extended HI rotation curves spiral galaxies mass decomposition",
+      "Verheijen Ursa Major HI rotation curves mass models"
     ],
     "GRAV_LENSING": [
       "strong gravitational lensing Einstein radius",
@@ -61,7 +69,8 @@
       "SLACS Bolton Auger Einstein radius effective radius stellar mass",
       "galaxy cluster strong weak lensing X-ray gas mass profile",
       "CLASH galaxy clusters weak strong lensing gas mass",
-      "LoCuSS galaxy clusters weak lensing X-ray gas mass stellar mass"
+      "LoCuSS galaxy clusters weak lensing X-ray gas mass stellar mass",
+      "BELLS strong gravitational lensing Einstein radius stellar mass velocity dispersion"
     ],
     "GALAXY_CLUSTER": [
       "galaxy cluster X-ray mass velocity dispersion",
@@ -69,7 +78,8 @@
       "galaxy cluster weak lensing hydrostatic mass",
       "Abell cluster velocity dispersion gas mass",
       "galaxy cluster X-ray gas mass Mgas M500 hydrostatic",
-      "galaxy cluster X-ray gas mass Mgas M500 hydrostatic temperature"
+      "galaxy cluster X-ray gas mass Mgas M500 hydrostatic temperature",
+      "X-COP galaxy cluster hydrostatic mass gas mass profile M500"
     ],
     "RELATIVITY_ARXIV": [
       "relativistic MOND CMB gravitational waves",
