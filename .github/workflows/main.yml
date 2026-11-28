@@ -1,0 +1,37 @@
+name: Automated Gravity Discovery Loop
+
+on:
+  schedule:
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-gravity-loop:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository folder
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install science and AI packages
+        run: pip install numpy pandas scipy requests google-genai
+
+      - name: Crawl next dataset and test 3D Sphere Equation
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python auto_loop.py
+
+      - name: Save downloaded data and report back to folder
+        run: |
+          git config user.name "Gravity Loop Bot"
+          git config user.email "actions@github.com"
+          git add data/ history/
+          git diff --staged --quiet || git commit -m "Auto-run gravity loop update"
+          git push
