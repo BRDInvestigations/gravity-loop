@@ -78,7 +78,9 @@
     "Chandra cluster mass",
     "XMM cluster hydrostatic",
     "SL2S lens",
-    "SL2S stellar mass lensing"
+    "SL2S stellar mass lensing",
+    "cluster hydrostatic gas mass",
+    "HIFLUGCS M500"
   ],
   "mirror_health": {
     "vizier.cfa.harvard.edu": 30,
@@ -138,7 +140,8 @@
       "X-COP cluster profiles",
       "galaxies HI rotation curve",
       "VLA HI kinematics",
-      "ACCEPT cluster gas profiles"
+      "ACCEPT cluster gas profiles",
+      "resolved HI mass models"
     ],
     "GRAV_LENSING": [
       "strong gravitational lensing Einstein radius",
@@ -223,7 +226,9 @@
       "CLASH cluster gas lensing",
       "CLASH cluster profiles",
       "CLASH cluster lensing",
-      "Vikhlinin Chandra cluster profiles"
+      "Vikhlinin Chandra cluster profiles",
+      "CLASH baryonic mass profiles",
+      "VizieR CLASH gas mass"
     ]
   },
   "search_keywords_queue": [
