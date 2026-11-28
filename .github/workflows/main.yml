@@ -9,6 +9,10 @@ on:
         description: 'Number of discovery cycles to run in this burst (default 4)'
         required: false
         default: '4'
+      optimise_code:
+        description: 'Code Surgeon mode: auto (on errors/friction) or force (proactive Hydrogen HIGH review)'
+        required: false
+        default: 'auto'
 
 permissions:
   contents: write
@@ -16,7 +20,7 @@ permissions:
 jobs:
   run-gravity-loop:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout repository folder
         uses: actions/checkout@v6
@@ -30,19 +34,237 @@ jobs:
         run: python -m pip install --upgrade pip numpy pandas scipy requests astropy astroquery "google-genai>=1.0.0"
 
       - name: Crawl next dataset and test 3D Sphere Equation
+        id: primary_loop
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           CYCLES_PER_RUN: ${{ github.event.inputs.cycles_per_run || '4' }}
-        run: python -u auto_loop.py
+        run: |
+          set +e
+          cp auto_loop.py /tmp/auto_loop_prerun.py
+          python -u auto_loop.py 2>&1 | tee /tmp/loop_run.log
+          LOOP_EXIT=${PIPESTATUS[0]}
+          echo "loop_exit=$LOOP_EXIT" >> "$GITHUB_OUTPUT"
+          exit 0
 
-      - name: Save downloaded data and report back to folder
+      - name: Autonomous Code Surgeon (Hydrogen HIGH Minimum Only)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          LOOP_EXIT_CODE: ${{ steps.primary_loop.outputs.loop_exit || '0' }}
+          OPTIMISE_CODE_MODE: ${{ github.event.inputs.optimise_code || 'auto' }}
+          CYCLES_PER_RUN: ${{ github.event.inputs.cycles_per_run || '4' }}
+        run: |
+          python -u - << 'PYEOF'
+          import os, sys, ast, re, json, time, shutil, zipfile, py_compile, subprocess
+          from datetime import datetime, timezone
+          from google import genai
+          from google.genai import types
+
+          os.environ.pop("GOOGLE_API_KEY", None)
+          LOOP_EXIT = int(os.environ.get("LOOP_EXIT_CODE", "0"))
+          OPTIMISE_MODE = os.environ.get("OPTIMISE_CODE_MODE", "auto").strip().lower()
+          PAID_TIER = os.environ.get("PAID_TIER", "0").strip()
+
+          run_log = ""
+          if os.path.exists("/tmp/loop_run.log"):
+              with open("/tmp/loop_run.log", "r", encoding="utf-8", errors="replace") as f:
+                  run_log = f.read()
+
+          telemetry = {}
+          if os.path.exists("history/telemetry_diagnostics.json"):
+              try:
+                  with open("history/telemetry_diagnostics.json", "r", encoding="utf-8") as f:
+                      telemetry = json.load(f)
+              except Exception:
+                  pass
+
+          exceptions_logged = telemetry.get("exceptions", [])
+          prefilter_skips = telemetry.get("prefilter_skips", [])
+          has_code_issue = (
+              (LOOP_EXIT not in (0, 75))
+              or bool(exceptions_logged)
+              or ("Traceback" in run_log)
+              or ("Invalid \\escape" in run_log)
+              or (len(prefilter_skips) >= 5)
+          )
+          should_run = (OPTIMISE_MODE == "force") or has_code_issue
+
+          if not should_run:
+              if LOOP_EXIT == 75:
+                  print("Code Surgeon: Transient Google 503 server demand spike (not a code bug). Standing by.")
+              else:
+                  print("Code Surgeon: auto_loop.py executed cleanly with zero code errors. Standing by.")
+              sys.exit(0)
+
+          print(f"=== ACTIVATING HYDROGEN-HIGH CODE SURGEON (mode={OPTIMISE_MODE}, exit={LOOP_EXIT}) ===")
+
+          # STRICT LOCK: Minimum gemini-4-hydrogen (HIGH) ONLY. Never Flash or Flash-Lite!
+          if PAID_TIER == "1":
+              SURGEON_MODELS = [("gemini-4-neon", "HIGH"), ("gemini-4-carbon", "HIGH"), ("gemini-4-hydrogen", "HIGH")]
+          else:
+              SURGEON_MODELS = [("gemini-4-hydrogen", "HIGH")]
+
+          keys = []
+          k1 = os.environ.get("GEMINI_API_KEY", "").strip()
+          k2 = os.environ.get("GEMINI_API_KEY_2", "").strip()
+          if k1:
+              keys.append(("Key #1", k1))
+          if k2 and k2 != k1:
+              keys.append(("Key #2", k2))
+
+          with open("auto_loop.py", "r", encoding="utf-8") as f:
+              current_code = f.read()
+
+          SURGEON_SYSTEM = """
+          You are our Principal Autonomous Python Systems Architect & Physics Pipeline Optimiser.
+          Inspect `auto_loop.py`, its live execution log, and its telemetry JSON. Fix any bug at its root cause and apply smart, outside-the-box optimisations so data discovery and reliability keep getting stronger.
+
+          NON-NEGOTIABLE SAFETY RULES:
+          1. Keep ALL required functions intact: `load_api_keys`, `check_saturn_safety`, `compute_saved_benchmarks`, `evaluate_python_benchmark_gate`, `parse_json_safely`, `call_model_cascade`, `update_living_proposal`, `rebuild_gold_bundle`, `run_single_cycle`, `main`.
+          2. Keep ALL physics anti-overfitting locks (Saturn Cassini > 100, AWES 289 >= 92%, LITTLE THINGS RMSE lock, zero per-galaxy dark matter tuning) and dual-key rotation (`GEMINI_API_KEY` + `GEMINI_API_KEY_2`).
+          3. Keep all file paths intact (`gold_bundle/MAIN_THEORY_PROPOSAL.md`, `gold_bundle/LATEST_GOLD_PACK.zip`, `gold_bundle/CODE_EVOLUTION_LOG.md`, `history/SUMMARY.md`, `history/model_state.json`).
+          4. NEVER use `os.system`, `subprocess`, `eval(`, `exec(`, or `shutil.rmtree`, NEVER print API keys, and build URLs via `make_url(scheme, host, path)` with zero raw URL literals.
+          5. Return valid JSON matching the schema with `diagnosis`, `improvements_made`, and complete untruncated `updated_python_code`.
+          """.strip()
+
+          SURGEON_SCHEMA = {
+              "type": "OBJECT",
+              "properties": {
+                  "diagnosis": {"type": "STRING"},
+                  "improvements_made": {"type": "STRING"},
+                  "updated_python_code": {"type": "STRING"},
+              },
+              "required": ["diagnosis", "improvements_made", "updated_python_code"],
+          }
+
+          surgeon_prompt = (
+              f"TRIGGER: loop_exit={LOOP_EXIT}, mode={OPTIMISE_MODE}\n\n"
+              f"TELEMETRY:\n{json.dumps(telemetry, indent=2)}\n\n"
+              f"RECENT LOG:\n{run_log[-8000:]}\n\n"
+              f"CURRENT auto_loop.py:\n{current_code}\n"
+          )
+
+          surgeon_res = None
+          used_model = None
+          for model_id, think_lvl in SURGEON_MODELS:
+              for key_label, key_val in keys:
+                  client = genai.Client(api_key=key_val)
+                  for attempt in range(3):
+                      try:
+                          print(f"Code Surgeon calling {model_id} [{key_label}, thinking={think_lvl}, attempt={attempt+1}/3]...")
+                          cfg = types.GenerateContentConfig(
+                              system_instruction=SURGEON_SYSTEM,
+                              thinking_config=types.ThinkingConfig(thinking_level=think_lvl),
+                              max_output_tokens=65536,
+                              response_mime_type="application/json",
+                              response_schema=SURGEON_SCHEMA,
+                          )
+                          resp = client.models.generate_content(model=model_id, contents=surgeon_prompt, config=cfg)
+                          if resp and resp.text:
+                              surgeon_res = json.loads(resp.text)
+                              used_model = f"{model_id} ({think_lvl}, {key_label})"
+                              break
+                      except Exception as e:
+                          err_s = str(e)
+                          print(f"Code Surgeon {model_id} on {key_label}: {err_s[:200]}")
+                          if any(k in err_s for k in ("503", "UNAVAILABLE", "500")):
+                              time.sleep(15 * (attempt + 1))
+                              continue
+                          break
+                  if surgeon_res:
+                      break
+              if surgeon_res:
+                  break
+
+          if not surgeon_res:
+              print("Code Surgeon: Hydrogen HIGH currently unavailable; leaving auto_loop.py untouched.")
+              if LOOP_EXIT not in (0, 75) and os.path.exists("history/auto_loop_last_good.py"):
+                  shutil.copy2("history/auto_loop_last_good.py", "auto_loop.py")
+                  print("Restored history/auto_loop_last_good.py failsafe backup.")
+              sys.exit(0)
+
+          cand_code = surgeon_res.get("updated_python_code", "").strip()
+          if cand_code.startswith("```"):
+              cand_code = re.sub(r"^```(?:python|py)?\s*", "", cand_code)
+              cand_code = re.sub(r"\s*```$", "", cand_code)
+
+          def validate_candidate(orig, cand):
+              if len(cand) < int(0.75 * len(orig)):
+                  return False, f"Candidate truncated ({len(cand)} vs {len(orig)} chars)."
+              for banned in ("os.system(", "subprocess.", "shutil.rmtree(", "eval(", "exec("):
+                  if banned in cand:
+                      return False, f"Blocked forbidden call: {banned}"
+              try:
+                  tree = ast.parse(cand)
+              except SyntaxError as se:
+                  return False, f"SyntaxError: {se}"
+              fn_names = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
+              req_fns = {
+                  "load_api_keys", "check_saturn_safety", "compute_saved_benchmarks",
+                  "evaluate_python_benchmark_gate", "parse_json_safely", "call_model_cascade",
+                  "update_living_proposal", "rebuild_gold_bundle", "run_single_cycle", "main"
+              }
+              missing = req_fns - fn_names
+              if missing:
+                  return False, f"Missing core functions: {sorted(missing)}"
+              for req_str in ("MAIN_THEORY_PROPOSAL.md", "LATEST_GOLD_PACK.zip", "SUMMARY.md", "model_state.json"):
+                  if req_str not in cand:
+                      return False, f"Missing required path: {req_str}"
+
+              os.makedirs("/tmp/surgeon_sandbox", exist_ok=True)
+              cpath = "/tmp/surgeon_sandbox/cand_loop.py"
+              with open(cpath, "w", encoding="utf-8") as f:
+                  f.write(cand)
+              py_compile.compile(cpath, doraise=True)
+              smoke = subprocess.run(
+                  [
+                      sys.executable, "-c",
+                      "import sys; sys.path.insert(0, '/tmp/surgeon_sandbox'); import cand_loop as m; "
+                      "assert m.check_saturn_safety(9.625e-10) is True; "
+                      "d = m.parse_json_safely('{\"a\": \"\\\\int \\\\sqrt{-g}\"}'); assert 'a' in d"
+                  ],
+                  capture_output=True, text=True, timeout=20
+              )
+              if smoke.returncode != 0:
+                  return False, f"Smoke test failed: {smoke.stderr[-250:]}"
+              return True, "All 5 AST, security, physics-lock, and smoke-test gates PASSED."
+
+          ok, msg = validate_candidate(current_code, cand_code)
+          print(f"Code Surgeon validation: {ok} -> {msg}")
+          if ok:
+              shutil.copy2("/tmp/auto_loop_prerun.py", "history/auto_loop_last_good.py")
+              with open("auto_loop.py", "w", encoding="utf-8") as f:
+                  f.write(cand_code + "\n")
+              os.makedirs("gold_bundle", exist_ok=True)
+              log_p = "gold_bundle/CODE_EVOLUTION_LOG.md"
+              if not os.path.exists(log_p):
+                  with open(log_p, "w", encoding="utf-8") as f:
+                      f.write("# Autonomous Code Surgeon Evolution Log (`gemini-4-hydrogen HIGH` Only)\n\n")
+              with open(log_p, "a", encoding="utf-8") as f:
+                  ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+                  f.write(f"## {ts} — Patched via `{used_model}`\n")
+                  f.write(f"- **Diagnosis**: {surgeon_res.get('diagnosis', '').strip()}\n")
+                  f.write(f"- **Improvements Applied**: {surgeon_res.get('improvements_made', '').strip()}\n")
+                  f.write(f"- **Sandbox Verification**: `{msg}`\n\n")
+              if LOOP_EXIT not in (0, 75):
+                  with open("/tmp/surgeon_rerun.flag", "w") as f:
+                      f.write("1")
+              print("SUCCESS: auto_loop.py upgraded by Hydrogen HIGH!")
+          PYEOF
+
+          if [ -f /tmp/surgeon_rerun.flag ]; then
+            echo "=== RE-RUNNING NEWLY HEALED auto_loop.py IMMEDIATELY ==="
+            python -u auto_loop.py || cp /tmp/auto_loop_prerun.py auto_loop.py
+          fi
+
+      - name: Save downloaded data, reports, and self-healed code back to folder
         if: always()
         run: |
           mkdir -p data history gold_bundle
           git config user.name "Gravity Loop Bot"
           git config user.email "actions@github.com"
-          git add data/ history/ gold_bundle/
-          git diff --staged --quiet || git commit -m "Auto-run gravity loop update"
+          git add auto_loop.py data/ history/ gold_bundle/
+          git diff --staged --quiet || git commit -m "Auto-run gravity loop & self-healing update"
           git pull --rebase origin main
           git push
