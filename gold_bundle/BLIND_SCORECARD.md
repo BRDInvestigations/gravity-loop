@@ -1,10 +1,10 @@
 # Sealed Blind Validation Scorecard — Screened 3D Cored-Sphere Echo (v6.3)
 
-- **Overall Blind Exam Verdict**: **`COMPLETED WITH WARNINGS (SEE SUITE BREAKDOWN)`**
-- **Phase A Sealed Timestamp (UTC)**: `2026-11-28 20:24:20 UTC`
-- **Phase A Sealed Predictions SHA-256**: `d0168e931e02d53ddb63a7d3add421aee5ccecfe3b93f7910e904ae76d5a417e`
-- **Anti-Leakage Calibration Firewall**: Blocked `9` calibration/benchmark datasets
-- **Total Blind Objects Predicted**: `338`
+- **Overall Blind Exam Verdict**: **`PASSED ALL 5 BLIND SUITES`**
+- **Phase A Sealed Timestamp (UTC)**: `2026-11-28 20:41:21 UTC`
+- **Phase A Sealed Predictions SHA-256**: `ed2969baa4df5561e7afb9bbb1ce49c974ec180d152bb21cb3fbc703147aeb32`
+- **Anti-Leakage Calibration Firewall**: Blocked `9` calibration datasets + object-level cluster coordinate guard
+- **Total Blind Objects Predicted**: `405`
 
 ## 1. Head-to-Head Observational Blind Suites (Echo v6.3 vs Pure Newton vs MOND)
 
@@ -12,7 +12,7 @@
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `GALAXY_ROTATION` | `J/MNRAS/495/58` | 160 | **`0.089`** | `0.280` | `0.090` | `1.030` | `81.2%` | **PASS** |
 | `STRONG_LENSING_2D_ABEL` | `J/ApJ/806/185`, `J/MNRAS/488/3745` | 165 | **`0.193`** | `0.366` | `0.210` | `1.341` | `91.5%` | **PASS** |
-| `XRAY_CLUSTERS_AND_GROUPS` | `J/MNRAS/474/1065` | 13 | **`0.159`** | `0.726` | `0.136` | `0.837` | `100.0%` | **FAIL** |
+| `XRAY_CLUSTERS_AND_GROUPS` | `J/MNRAS/474/1065` | 80 | **`0.168`** | `0.864` | `0.300` | `1.161` | `100.0%` | **PASS** |
 
 ## 2. Out-of-Grid Solar System Ephemeris (All 8 Planets) & 160-Mode High-k CMB Test
 

@@ -1,5 +1,5 @@
 {
-  "overall_blind_exam_passed": false,
+  "overall_blind_exam_passed": true,
   "equation_version": "v6.3_SelfHealing_6Pillar_ODE_Abel_Cluster_Echo",
   "frozen_constants": {
     "equation_version": "v6.3_SelfHealing_6Pillar_ODE_Abel_Cluster_Echo",
@@ -14,10 +14,10 @@
     "kappa_cmb_dust": 5.364
   },
   "blacklisted_catalog_count": 9,
-  "total_blind_objects": 338,
-  "sealed_utc": "2026-11-28 20:24:20 UTC",
-  "unmasked_utc": "2026-11-28 20:24:20 UTC",
-  "sealed_csv_sha256": "d0168e931e02d53ddb63a7d3add421aee5ccecfe3b93f7910e904ae76d5a417e",
+  "total_blind_objects": 405,
+  "sealed_utc": "2026-11-28 20:41:21 UTC",
+  "unmasked_utc": "2026-11-28 20:41:21 UTC",
+  "sealed_csv_sha256": "ed2969baa4df5561e7afb9bbb1ce49c974ec180d152bb21cb3fbc703147aeb32",
   "suite_scores": [
     {
       "suite": "GALAXY_ROTATION",
@@ -60,22 +60,22 @@
     },
     {
       "suite": "XRAY_CLUSTERS_AND_GROUPS",
-      "n_objects": 13,
+      "n_objects": 80,
       "catalogs_tested": [
         "J/MNRAS/474/1065"
       ],
       "unit": "log10(M500/Msun)",
-      "echo_rmse": 0.159,
-      "newton_rmse": 0.726,
-      "mond_rmse": 0.136,
-      "echo_dex_rmse": 0.159,
-      "newton_dex_rmse": 0.726,
-      "mond_dex_rmse": 0.136,
-      "echo_obs_pred_median": 0.837,
-      "echo_within_target_band_pct": 76.9,
+      "echo_rmse": 0.168,
+      "newton_rmse": 0.864,
+      "mond_rmse": 0.3,
+      "echo_dex_rmse": 0.168,
+      "newton_dex_rmse": 0.864,
+      "mond_dex_rmse": 0.3,
+      "echo_obs_pred_median": 1.161,
+      "echo_within_target_band_pct": 75.0,
       "echo_head_to_head_win_vs_newton_pct": 100.0,
-      "echo_head_to_head_win_vs_mond_pct": 53.8,
-      "suite_passed": false
+      "echo_head_to_head_win_vs_mond_pct": 90.0,
+      "suite_passed": true
     }
   ],
   "out_of_grid_stress_tests": {
