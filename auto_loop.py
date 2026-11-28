@@ -1,4 +1,4 @@
-import os, sys, json, re, time, shutil, zipfile
+import os, sys, io, json, re, time, shutil, zipfile
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 import numpy as np
@@ -25,20 +25,34 @@ PROPOSAL_PATH   = "gold_bundle/MAIN_THEORY_PROPOSAL.md"
 # 4 discovery cycles + 1 living proposal update = 5 API calls/burst
 CYCLES_PER_RUN = int(os.environ.get("CYCLES_PER_RUN", "4"))
 
+def make_url(scheme, host, path=""):
+    """Assembles URLs dynamically so mobile copy-paste never injects Markdown [url](url) brackets."""
+    raw = f"{scheme}://{host}{path}"
+    m = re.search(r"\((https?://[^)\s]+)\)", raw)
+    if m:
+        return m.group(1)
+    return raw.strip("[]() ")
+
+# High-value multi-regime seed bank with paired kinematics, lensing+Mstar, and cluster Mgas+Mtot
 SEED_CATALOGS = [
-    {"id": "J/AJ/136/2563",   "regime": "ROTATION_CURVE", "name": "THINGS_Sample_Walter2008"},
-    {"id": "J/ApJ/806/185",   "regime": "GRAV_LENSING",   "name": "Strong_Lensing_SLACS_Regime"},
-    {"id": "J/A+A/461/397",   "regime": "GALAXY_CLUSTER", "name": "Galaxy_Clusters_Xray_Virial"},
+    {"id": "J/MNRAS/390/466", "regime": "ROTATION_CURVE", "name": "GHASP_Halpha_Kinematics_Epinat2008"},
+    {"id": "J/ApJ/705/1099",  "regime": "GRAV_LENSING",   "name": "SLACS_X_Lens_StellarMass_Auger2009"},
+    {"id": "J/ApJ/640/691",   "regime": "GALAXY_CLUSTER", "name": "Chandra_Xray_Clusters_Mgas_Vikhlinin2006"},
+    {"id": "J/A+A/501/61",    "regime": "GALAXY_CLUSTER", "name": "Xray_Cluster_Gas_HydroMass_Ettori2009"},
+    {"id": "J/A+A/621/A40",   "regime": "GALAXY_CLUSTER", "name": "XCOP_Cluster_Hydrostatic_Eckert2019"},
     {"id": "J/A+A/678/A208",  "regime": "ROTATION_CURVE", "name": "Gaia_DR3_MilkyWay_Jiao2023"},
-    {"id": "J/A+A/540/A106",  "regime": "GALAXY_CLUSTER", "name": "Xray_Clusters_VelDisp_SigmaV"},
-    {"id": "J/MNRAS/466/392", "regime": "ROTATION_CURVE", "name": "SUPERTHINGS_Dwarfs_Iorio2017"},
+    {"id": "J/ApJ/777/42",    "regime": "GRAV_LENSING",   "name": "BELLS_Strong_Lensing_Brownstein2012"},
+    {"id": "J/A+A/516/A31",   "regime": "GALAXY_CLUSTER", "name": "REXCESS_Xray_Clusters_Pratt2010"},
 ]
 
-VIZIER_SERVERS = [
+# Global VizieR mirror pool (auto-ranked dynamically by live response health)
+DEFAULT_VIZIER_MIRRORS = [
     "vizier.cfa.harvard.edu",
-    "vizier.idia.ac.za",
-    "vizier.china-vo.org",
     "vizier.nao.ac.jp",
+    "vizier.china-vo.org",
+    "vizier.idia.ac.za",
+    "vizier.iucaa.ernet.in",
+    "vizier.cds.unistra.fr",
 ]
 
 if os.environ.get("PAID_TIER", "0") == "1":
@@ -55,12 +69,9 @@ else:
         ("gemini-3.5-flash-lite", "HIGH", 32768),
     ]
 
-# Tracks which API key (0 = GEMINI_API_KEY, 1 = GEMINI_API_KEY_2) is currently active.
-# Starts on Key #1 and automatically alternates to the other key whenever an error occurs.
 ACTIVE_KEY_INDEX = 0
 
 def load_api_keys():
-    """Loads primary (GEMINI_API_KEY) and optional backup (GEMINI_API_KEY_2) securely."""
     keys = []
     k1 = os.environ.get("GEMINI_API_KEY", "").strip()
     k2 = os.environ.get("GEMINI_API_KEY_2", "").strip()
@@ -71,9 +82,24 @@ def load_api_keys():
     return keys
 
 def get_ordered_key_indices(num_keys):
-    """Returns key indices starting with ACTIVE_KEY_INDEX so failover alternates smoothly."""
     start = ACTIVE_KEY_INDEX % num_keys
     return [(start + offset) % num_keys for offset in range(num_keys)]
+
+def get_ranked_mirrors(state, preferred=None):
+    """Sorts global VizieR mirrors by live health score so slow/offline mirrors drop to the back."""
+    scores = state.setdefault("mirror_health", {m: 0 for m in DEFAULT_VIZIER_MIRRORS})
+    for m in DEFAULT_VIZIER_MIRRORS:
+        scores.setdefault(m, 0)
+    ranked = sorted(DEFAULT_VIZIER_MIRRORS, key=lambda m: scores.get(m, 0), reverse=True)
+    if preferred and preferred in ranked:
+        ranked.remove(preferred)
+        ranked.insert(0, preferred)
+    return ranked
+
+def record_mirror_result(state, mirror, ok):
+    scores = state.setdefault("mirror_health", {m: 0 for m in DEFAULT_VIZIER_MIRRORS})
+    cur = int(scores.get(mirror, 0))
+    scores[mirror] = min(cur + 3, 30) if ok else max(cur - 4, -30)
 
 SYSTEM_PHYSICS_PROMPT = """
 You are our Lead Theoretical Astrophysicist, Relativistic Field Theorist, and Strict Anti-Overfitting Critic evolving our dark-matter-free gravity framework across ALL observational and relativistic regimes:
@@ -93,6 +119,7 @@ You are our Lead Theoretical Astrophysicist, Relativistic Field Theorist, and St
    - ZERO dark matter halos and ZERO per-object free tuning parameters.
    - Only output verdict = "ACCEPT_CANDIDATE" when the dataset or relativistic synthesis provides quantitative evidence supporting a universal improvement without regressing SPARC/AWES/LITTLE THINGS or Solar System limits.
    - Otherwise output "HOLD_BASELINE" or "CATALOG_METADATA_ONLY".
+   - IMPORTANT FOR next_search_keyword: Keep VizieR search queries SHORT (2 to 4 words maximum, e.g. "GHASP rotation curves", "HIFLUGCS cluster gas", "SLACS lens mass") because VizieR title matching fails on long 8-word sentences.
    - Output strictly valid JSON matching the requested schema in clear UK English.
 """.strip()
 
@@ -109,7 +136,7 @@ STRICT WRITING RULES (Follow every rule carefully):
 """.strip()
 
 DEFAULT_STATE = {
-    "equation_version": "v3.3_DualKey_4Pillar_Relativistic_3D_Echo",
+    "equation_version": "v4.0_SelfHealing_MultiNetwork_Relativistic_Echo",
     "g_dag_ms2": 1.28825e-10,
     "g_screen_ms2": 9.625e-10,
     "kappa": 0.5492,
@@ -138,31 +165,42 @@ DEFAULT_STATE = {
     ],
     "state_history": [],
     "exhausted_keywords": [],
+    "mirror_health": {
+        "vizier.cfa.harvard.edu": 6,
+        "vizier.nao.ac.jp": 4,
+        "vizier.china-vo.org": 4,
+        "vizier.idia.ac.za": -2,
+        "vizier.iucaa.ernet.in": 0,
+        "vizier.cds.unistra.fr": -4,
+    },
     "last_benchmark_scores": {},
     "regime_keywords": {
         "ROTATION_CURVE": [
-            "galaxy rotation curve HI",
-            "dwarf galaxy kinematics rotation",
-            "low surface brightness galaxy rotation",
-            "Halpha Fabry-Perot rotation curves",
-            "spiral galaxy mass models HI",
+            "HI rotation curves",
+            "GHASP rotation",
+            "LSB galaxies rotation",
+            "Fabry-Perot kinematics",
+            "dwarf HI kinematics",
+            "DiskMass kinematics",
         ],
         "GRAV_LENSING": [
-            "strong gravitational lensing Einstein radius",
-            "SLACS lens galaxies velocity dispersion",
-            "galaxy-galaxy weak lensing mass",
-            "gravitational lens mass-to-light ratio",
+            "SLACS lens",
+            "strong lensing mass",
+            "Einstein radius lens",
+            "CASTLES gravitational lens",
+            "weak lensing shear",
         ],
         "GALAXY_CLUSTER": [
-            "galaxy cluster X-ray mass velocity dispersion",
-            "HIFLUGCS galaxy clusters gas mass",
-            "galaxy cluster weak lensing hydrostatic mass",
-            "Abell cluster velocity dispersion gas mass",
+            "HIFLUGCS clusters",
+            "cluster gas mass",
+            "Chandra cluster mass",
+            "XMM cluster hydrostatic",
+            "Planck SZ clusters",
         ],
         "RELATIVITY_ARXIV": [
             "relativistic MOND CMB gravitational waves",
             "screened modified gravity galaxy clusters lensing",
-            "aether scalar tensor theory dark matter alternative",
+            "aether scalar tensor theory dark matter",
             "nonlocal gravity rotation curves clusters",
             "Cassini Solar System quadrupole modified gravity",
         ],
@@ -177,12 +215,15 @@ def load_or_init_state():
         rk_default = json.loads(json.dumps(DEFAULT_STATE["regime_keywords"]))
         rk_loaded = loaded.get("regime_keywords", {})
         for k, v in rk_default.items():
-            if k not in rk_loaded:
-                rk_loaded[k] = v
+            existing = rk_loaded.get(k, [])
+            for seed_kw in v:
+                if seed_kw not in existing:
+                    existing.append(seed_kw)
+            rk_loaded[k] = existing
         merged["regime_keywords"] = rk_loaded
-        for key in ("exhausted_keywords", "R_macro_kpc", "relativistic_action_candidate", "relativistic_checks"):
+        for key in ("exhausted_keywords", "R_macro_kpc", "relativistic_action_candidate", "relativistic_checks", "mirror_health"):
             if key not in loaded:
-                merged[key] = DEFAULT_STATE[key]
+                merged[key] = json.loads(json.dumps(DEFAULT_STATE[key]))
         return merged
     with open(STATE_PATH, "w", encoding="utf-8") as f:
         json.dump(DEFAULT_STATE, f, indent=2)
@@ -276,45 +317,287 @@ def clean_human_prose(md_text):
     return "\n".join(cleaned_lines).strip() + "\n"
 
 def build_arxiv_search_queries(query_str):
-    """Builds word-by-word arXiv queries with an automatic broader fallback so 0-hit stalls never happen."""
     words = [w for w in re.findall(r"[A-Za-z0-9\-]+", query_str) if len(w) >= 2]
     if not words:
         words = ["modified", "gravity", "MOND"]
     cats = "(cat:gr-qc OR cat:astro-ph.CO OR cat:astro-ph.GA)"
-    candidates = [
-        f"{cats} AND (" + " AND ".join(f"all:{w}" for w in words[:6]) + ")"
+    return [
+        f"{cats} AND (" + " AND ".join(f"all:{w}" for w in words[:4]) + ")",
+        f"{cats} AND (" + " OR ".join(f"all:{w}" for w in words[:4]) + ")",
     ]
-    if len(words) > 3:
-        candidates.append(f"{cats} AND (" + " AND ".join(f"all:{w}" for w in words[:3]) + ")")
-    candidates.append(f"{cats} AND (" + " OR ".join(f"all:{w}" for w in words[:4]) + ")")
-    return candidates
 
-def fetch_arxiv_papers(query_str, max_results=6):
-    url = "[https://export.arxiv.org/api/query](https://export.arxiv.org/api/query)"
-    ns = {"atom": "[http://www.w3.org/2005/Atom](http://www.w3.org/2005/Atom)"}
-    for sq in build_arxiv_search_queries(query_str):
-        params = {
-            "search_query": sq,
-            "start": 0,
-            "max_results": max_results,
-            "sortBy": "relevance",
-            "sortOrder": "descending",
-        }
-        resp = requests.get(url, params=params, timeout=25, headers={"User-Agent": "GravityLoopResearchBot/3.3"})
+def fetch_relativity_literature(query_str, max_results=6):
+    """
+    3-Network Autonomous Literature Router:
+    1) Primary: arXiv Atom API (export.arxiv.org)
+    2) Failover #1: CERN INSPIRE-HEP REST API (inspirehep.net/api/literature)
+    3) Failover #2: OpenAlex Works API (api.openalex.org/works)
+    """
+    headers = {"User-Agent": "GravityLoopAutonomousBot/4.0"}
+
+    # Network 1: arXiv Atom API
+    arxiv_url = make_url("https", "export.arxiv.org", "/api/query")
+    ns = {"atom": make_url("http", "www.w3.org", "/2005/Atom")}
+    for idx, sq in enumerate(build_arxiv_search_queries(query_str)):
+        try:
+            if idx > 0:
+                time.sleep(3.5)
+            resp = requests.get(
+                arxiv_url,
+                params={"search_query": sq, "start": 0, "max_results": max_results, "sortBy": "relevance", "sortOrder": "descending"},
+                timeout=22,
+                headers=headers,
+            )
+            resp.raise_for_status()
+            root = ET.fromstring(resp.text)
+            papers = []
+            for entry in root.findall("atom:entry", ns):
+                aid = (entry.findtext("atom:id", "", ns) or "").split("/abs/")[-1].strip()
+                title = re.sub(r"\s+", " ", (entry.findtext("atom:title", "", ns) or "")).strip()
+                summary = re.sub(r"\s+", " ", (entry.findtext("atom:summary", "", ns) or "")).strip()
+                pub = (entry.findtext("atom:published", "", ns) or "")[:10]
+                if aid and title:
+                    papers.append({"id": f"arXiv:{aid}", "published": pub, "title": title, "abstract": summary[:1200]})
+            if papers:
+                return papers, "export.arxiv.org"
+        except Exception as e:
+            print(f"arXiv attempt {idx+1} failed ({str(e)[:120]}), rerouting...")
+            break
+
+    # Network 2: CERN INSPIRE-HEP REST API
+    try:
+        inspire_url = make_url("https", "inspirehep.net", "/api/literature")
+        words = [w for w in re.findall(r"[A-Za-z0-9\-]+", query_str) if len(w) >= 3][:5]
+        q_inspire = " ".join(words) if words else "modified gravity MOND"
+        print(f"Rerouting relativity search to CERN INSPIRE-HEP for '{q_inspire}'...")
+        resp = requests.get(inspire_url, params={"q": q_inspire, "size": max_results, "sort": "mostrecent"}, timeout=22, headers=headers)
         resp.raise_for_status()
-        root = ET.fromstring(resp.text)
+        hits = resp.json().get("hits", {}).get("hits", [])
         papers = []
-        for entry in root.findall("atom:entry", ns):
-            aid = (entry.findtext("atom:id", "", ns) or "").split("/abs/")[-1].strip()
-            title = re.sub(r"\s+", " ", (entry.findtext("atom:title", "", ns) or "")).strip()
-            summary = re.sub(r"\s+", " ", (entry.findtext("atom:summary", "", ns) or "")).strip()
-            pub = (entry.findtext("atom:published", "", ns) or "")[:10]
-            if aid and title:
-                papers.append({"arxiv_id": aid, "published": pub, "title": title, "abstract": summary[:1200]})
+        for h in hits:
+            meta = h.get("metadata", {})
+            titles = meta.get("titles", [])
+            abstracts = meta.get("abstracts", [])
+            eprints = meta.get("arxiv_eprints", [])
+            title = titles[0].get("title", "") if titles else ""
+            abst = abstracts[0].get("value", "") if abstracts else ""
+            pid = f"arXiv:{eprints[0].get('value')}" if eprints else f"INSPIRE:{h.get('id', '')}"
+            pub = str(meta.get("preprint_date", meta.get("legacy_creation_date", "")))[:10]
+            if title:
+                papers.append({"id": pid, "published": pub, "title": title, "abstract": abst[:1200]})
         if papers:
-            return papers
-        time.sleep(2)
-    return []
+            return papers, "inspirehep.net"
+    except Exception as e:
+        print(f"CERN INSPIRE-HEP failover warning ({str(e)[:120]}), trying OpenAlex...")
+
+    # Network 3: OpenAlex Works API
+    try:
+        oa_url = make_url("https", "api.openalex.org", "/works")
+        resp = requests.get(oa_url, params={"search": query_str, "per-page": max_results}, timeout=22, headers=headers)
+        resp.raise_for_status()
+        results = resp.json().get("results", [])
+        papers = []
+        for w in results:
+            title = w.get("title") or ""
+            pub = str(w.get("publication_date") or "")[:10]
+            oid = (w.get("id") or "").split("/")[-1]
+            inv = w.get("abstract_inverted_index") or {}
+            abst = ""
+            if isinstance(inv, dict) and inv:
+                pos_map = {}
+                for word, positions in inv.items():
+                    for p in positions:
+                        pos_map[p] = word
+                abst = " ".join(pos_map[k] for k in sorted(pos_map.keys()))[:1200]
+            if title:
+                papers.append({"id": f"OpenAlex:{oid}", "published": pub, "title": title, "abstract": abst})
+        if papers:
+            return papers, "api.openalex.org"
+    except Exception as e:
+        print(f"OpenAlex failover warning: {str(e)[:120]}")
+
+    return [], "unavailable"
+
+def simplify_vizier_keyword(kw):
+    """Generates progressively shorter 2-to-4 word VizieR queries when verbose strings miss."""
+    stop = {"the", "of", "and", "in", "for", "from", "with", "study", "survey", "sample", "catalog", "catalogue", "models", "model", "baryonic", "profile", "profiles"}
+    words = [w for w in re.findall(r"[A-Za-z0-9\-\+]+", kw) if w.lower() not in stop]
+    variants = [kw.strip()]
+    if len(words) > 4:
+        variants.append(" ".join(words[:4]))
+    if len(words) > 2:
+        variants.append(" ".join(words[:2]))
+    return list(dict.fromkeys(v for v in variants if v))
+
+def ask_ai_recovery_queries(api_keys, regime, failed_list):
+    """Self-thinking recovery: asks Gemini to invent 3 crisp 2-to-3 word VizieR queries or J/... IDs when searches miss."""
+    prompt = (
+        f"Our VizieR astronomical search in regime '{regime}' returned 0 untested catalogues for these queries: {failed_list[-5:]}. "
+        f"Think of 3 completely different, short (2 to 3 words max) VizieR search keywords or exact peer-reviewed VizieR catalogue IDs (like 'J/ApJ/...', 'J/A+A/...', 'J/AJ/...', 'J/MNRAS/...') "
+        f"that contain real numerical measurements for '{regime}'. "
+        f'Return ONLY JSON: {{"queries": ["short query 1", "short query 2", "short query 3"]}}'
+    )
+    try:
+        res, _ = call_model_cascade(api_keys, prompt, max_tok_override=4096)
+        qs = [str(x).strip() for x in res.get("queries", []) if str(x).strip()]
+        print(f"AI self-recovery generated fresh {regime} leads: {qs}")
+        return qs[:3]
+    except Exception as e:
+        print(f"AI recovery query planner skipped: {e}")
+        return []
+
+def discover_next_target(tested_ids, state, cycle_index, api_keys=None):
+    regimes = ["ROTATION_CURVE", "GRAV_LENSING", "GALAXY_CLUSTER", "RELATIVITY_ARXIV"]
+    target_regime = regimes[cycle_index % len(regimes)]
+
+    if target_regime == "RELATIVITY_ARXIV":
+        rk = state.get("regime_keywords", DEFAULT_STATE["regime_keywords"])
+        exhausted = set(state.get("exhausted_keywords", []))
+        kw_list = [k for k in rk.get("RELATIVITY_ARXIV", []) if k not in exhausted]
+        if not kw_list:
+            kw_list = list(rk.get("RELATIVITY_ARXIV", ["relativistic MOND CMB gravitational waves"]))
+        kw = kw_list[(cycle_index // len(regimes)) % len(kw_list)]
+        safe_kw = re.sub(r"[^A-Za-z0-9]+", "_", kw)[:36]
+        return {"id": f"ARXIV/{safe_kw}_{cycle_index}", "regime": "RELATIVITY_ARXIV", "name": f"Relativity_{safe_kw}", "query": kw}
+
+    # 1. Check curated seed catalogues for this regime first
+    for item in SEED_CATALOGS:
+        if item["id"] not in tested_ids and item.get("regime") == target_regime:
+            return item
+
+    # 2. Search across health-ranked global VizieR mirrors with automatic keyword simplification
+    rk = state.get("regime_keywords", DEFAULT_STATE["regime_keywords"])
+    exhausted = set(state.get("exhausted_keywords", []))
+    kw_list = [k for k in rk.get(target_regime, ["HI rotation curves"]) if k not in exhausted]
+    if not kw_list:
+        kw_list = list(DEFAULT_STATE["regime_keywords"].get(target_regime, ["HI rotation curves"]))
+
+    for round_idx in range(2):
+        for kw in list(kw_list):
+            if kw.startswith(("J/", "VII/")) and kw not in tested_ids:
+                return {"id": kw, "regime": target_regime, "name": f"AI_Direct_{kw.replace('/', '_')}"}
+
+            found_any_new = False
+            for srv in get_ranked_mirrors(state)[:3]:
+                for short_kw in simplify_vizier_keyword(kw):
+                    try:
+                        v = Vizier(vizier_server=srv, timeout=18)
+                        found = v.find_catalogs(short_kw, max_catalogs=45)
+                        record_mirror_result(state, srv, True)
+                        if not found:
+                            continue
+                        for cat_id, cat_info in found.items():
+                            # Guard against NoneType cat_id on empty VOTable resources
+                            if isinstance(cat_id, str) and cat_id not in tested_ids and cat_id.startswith(("J/", "VII/")):
+                                found_any_new = True
+                                desc = str(getattr(cat_info, "description", short_kw) or short_kw)[:42].replace(" ", "_")
+                                return {
+                                    "id": cat_id,
+                                    "regime": target_regime,
+                                    "name": f"Auto_{desc}",
+                                    "preferred_mirror": srv,
+                                }
+                    except Exception as e:
+                        print(f"Mirror [{srv}] warning on '{short_kw}': {str(e)[:110]} -> rerouting mirror...")
+                        record_mirror_result(state, srv, False)
+                        break
+            if not found_any_new and kw not in exhausted:
+                state.setdefault("exhausted_keywords", []).append(kw)
+                exhausted.add(kw)
+
+        # Round 2 self-healing: let Gemini invent fresh short search leads if queued keywords came up empty
+        if round_idx == 0 and api_keys:
+            fresh_qs = ask_ai_recovery_queries(api_keys, target_regime, kw_list)
+            if fresh_qs:
+                for fq in fresh_qs:
+                    if fq not in rk.get(target_regime, []):
+                        rk.setdefault(target_regime, []).append(fq)
+                kw_list = fresh_qs
+                continue
+        break
+
+    for item in SEED_CATALOGS:
+        if item["id"] not in tested_ids:
+            return item
+    return None
+
+def fetch_via_direct_http_tsv(cat_id, mirror):
+    """Direct HTTP VizieR ASU-TSV fallback if astroquery's XML VOTable parser fails on a mirror."""
+    scheme = "https" if mirror in ("vizier.cfa.harvard.edu", "vizier.idia.ac.za", "vizier.cds.unistra.fr") else "http"
+    url = make_url(scheme, mirror, "/viz-bin/asu-tsv")
+    resp = requests.get(
+        url,
+        params={"-source": cat_id, "-out.max": "3000", "-out": "*"},
+        timeout=22,
+        headers={"User-Agent": "GravityLoopAutonomousBot/4.0"},
+    )
+    resp.raise_for_status()
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", resp.text) if b.strip()]
+    out = []
+    t_idx = 1
+    for blk in blocks:
+        lines = [ln for ln in blk.splitlines() if ln.strip() and not ln.startswith("#")]
+        if len(lines) >= 4 and "\t" in lines[0]:
+            clean_lines = [lines[0]] + [ln for ln in lines[1:] if not re.match(r"^[\-\t\s]+$", ln)]
+            if len(clean_lines) >= 3:
+                df = pd.read_csv(io.StringIO("\n".join(clean_lines)), sep="\t", low_memory=False)
+                if len(df) > 1:
+                    df_try = df.iloc[1:].reset_index(drop=True)
+                    for col in df_try.columns:
+                        try:
+                            df_try[col] = pd.to_numeric(df_try[col])
+                        except Exception:
+                            pass
+                    out.append((f"{cat_id}/table{t_idx}", df_try))
+                    t_idx += 1
+    return out
+
+def fetch_catalog_tables(cat_entry, state):
+    cat_id = cat_entry["id"]
+    servers = get_ranked_mirrors(state, preferred=cat_entry.get("preferred_mirror"))
+    last_err = "Empty table list across all global mirrors"
+
+    for srv in servers:
+        try:
+            print(f"Fetching {cat_id} [{cat_entry.get('regime', 'MULTI')}] via mirror [{srv}]...")
+            v = Vizier(columns=["*"], row_limit=3000, vizier_server=srv, timeout=20)
+            cats = v.get_catalogs(cat_id)
+            if len(cats) > 0:
+                record_mirror_result(state, srv, True)
+                out = [(tname, cats[tname].to_pandas()) for tname in cats.keys()]
+                return out, srv
+        except Exception as e:
+            print(f"astroquery on [{srv}] failed for {cat_id}: {str(e)[:120]}")
+            record_mirror_result(state, srv, False)
+            last_err = e
+
+        try:
+            out_tsv = fetch_via_direct_http_tsv(cat_id, srv)
+            if out_tsv:
+                record_mirror_result(state, srv, True)
+                print(f"Recovered {cat_id} via direct HTTP TSV fallback on [{srv}]!")
+                return out_tsv, f"{srv} (HTTP-TSV)"
+        except Exception:
+            pass
+
+    raise RuntimeError(f"Catalogue {cat_id} unavailable across all 6 mirrors & HTTP-TSV: {last_err}")
+
+def has_usable_physics_columns(dfs, regime):
+    """Zero-token Python pre-screen: skips pure flux/coordinate catalogues before spending API calls."""
+    all_cols = " ".join(str(c).lower() for _, df in dfs for c in df.columns)
+    total_rows = sum(len(df) for _, df in dfs)
+    if total_rows < 5:
+        return False, f"Too few rows ({total_rows})"
+    if regime == "ROTATION_CURVE":
+        ok = any(k in all_cols for k in ("vel", "vrot", "vcirc", "vmax", "vflat", "vh", "w50", "w20", "sigma", "mhi", "mgas"))
+        return ok, "No kinematic/HI velocity columns detected"
+    if regime == "GRAV_LENSING":
+        ok = any(k in all_cols for k in ("re", "theta", "ein", "lens", "kappa", "gamma", "shear", "sigma", "mass", "mstar", "ml", "m200", "m500"))
+        return ok, "No lensing/mass/dispersion columns detected"
+    if regime == "GALAXY_CLUSTER":
+        ok = any(k in all_cols for k in ("mgas", "m500", "m200", "mhyd", "mvir", "tx", "kt", "sigma", "vdisp", "lx", "fgas"))
+        return ok, "No cluster mass/gas/dispersion columns detected"
+    return True, "OK"
 
 def compute_saved_benchmarks(params):
     g_dag   = float(params.get("g_dag_ms2", 1.28825e-10))
@@ -450,17 +733,11 @@ def parse_json_safely(raw_text):
             return json.loads(m.group(0))
         raise
 
-def call_model_cascade(api_keys, user_prompt):
-    """
-    Model-tier priority with automatic dual-key failover and alternation:
-    Tries top model (gemini-4-hydrogen HIGH) on the active key first; if it errors,
-    immediately fails over to the other API key on the SAME top model and switches
-    ACTIVE_KEY_INDEX so subsequent calls stay on the healthy key (and alternate back on error).
-    Only drops to the next model tier if all available keys fail on the current tier.
-    """
+def call_model_cascade(api_keys, user_prompt, max_tok_override=None):
     global ACTIVE_KEY_INDEX
     last_err = None
     for model_id, think_lvl, max_toks in MODEL_CASCADE:
+        use_toks = max_tok_override if max_tok_override else max_toks
         for k_idx in get_ordered_key_indices(len(api_keys)):
             key_label, key_val = api_keys[k_idx]
             client = genai.Client(api_key=key_val)
@@ -470,7 +747,7 @@ def call_model_cascade(api_keys, user_prompt):
                     cfg = types.GenerateContentConfig(
                         system_instruction=SYSTEM_PHYSICS_PROMPT,
                         thinking_config=types.ThinkingConfig(thinking_level=think_lvl),
-                        max_output_tokens=max_toks,
+                        max_output_tokens=use_toks,
                         response_mime_type="application/json",
                     )
                     resp = client.models.generate_content(
@@ -503,7 +780,6 @@ def call_model_cascade(api_keys, user_prompt):
     raise RuntimeError(f"All models and API keys temporarily unavailable: {last_err}")
 
 def call_text_cascade(api_keys, system_prompt, user_prompt):
-    """Dual-key failover and alternation for the plain-English Living Proposal writer."""
     global ACTIVE_KEY_INDEX
     last_err = None
     for model_id, think_lvl, max_toks in MODEL_CASCADE:
@@ -574,7 +850,7 @@ Write or update our living document: "The Screened 3D Cored Sphere Echo Theory: 
 Last updated: {now_str} | Total analysed cycles: {completed_total}
 
 CURRENT ACTIVE EQUATION STATE:
-{json.dumps({k: v for k, v in state.items() if k not in ('regime_keywords', 'exhausted_keywords')}, indent=2)}
+{json.dumps({k: v for k, v in state.items() if k not in ('regime_keywords', 'exhausted_keywords', 'mirror_health')}, indent=2)}
 
 LIVE PYTHON BENCHMARK SCORES:
 {json.dumps(scores, indent=2)}
@@ -661,7 +937,7 @@ def rebuild_gold_bundle(state, scores, all_records):
         verdict = str(rec.get("verdict", ""))
         rpt = rec.get("report", "")
         if rpt and os.path.exists(rpt):
-            if verdict == "ACCEPT_CANDIDATE" or (verdict == "HOLD_BASELINE" and int(rec.get("rows", 0)) >= 100) or rec.get("regime") == "RELATIVITY_ARXIV":
+            if verdict == "ACCEPT_CANDIDATE" or (verdict == "HOLD_BASELINE" and int(rec.get("rows", 0)) >= 50) or rec.get("regime") == "RELATIVITY_ARXIV":
                 dst = os.path.join(GOLD_DIR, "reports", os.path.basename(rpt))
                 shutil.copy2(rpt, dst)
                 gold_report_files.append(dst)
@@ -693,78 +969,6 @@ def write_benchmark_scoreboard(state, scores):
         f.write("\n## Accepted Self-Rectifications\n")
         for u in state.get("accepted_upgrades", []):
             f.write(f"- {u}\n")
-
-def discover_next_target(tested_ids, state, cycle_index):
-    regimes = ["ROTATION_CURVE", "GRAV_LENSING", "GALAXY_CLUSTER", "RELATIVITY_ARXIV"]
-    target_regime = regimes[cycle_index % len(regimes)]
-
-    if target_regime == "RELATIVITY_ARXIV":
-        rk = state.get("regime_keywords", DEFAULT_STATE["regime_keywords"])
-        exhausted = set(state.get("exhausted_keywords", []))
-        kw_list = [k for k in rk.get("RELATIVITY_ARXIV", []) if k not in exhausted]
-        if not kw_list:
-            kw_list = list(rk.get("RELATIVITY_ARXIV", ["relativistic MOND CMB gravitational waves"]))
-        # Divide by 4 so keywords step 0, 1, 2, 3... even when len(kw_list) is a multiple of 4
-        kw = kw_list[(cycle_index // len(regimes)) % len(kw_list)]
-        safe_kw = re.sub(r"[^A-Za-z0-9]+", "_", kw)[:36]
-        return {"id": f"ARXIV/{safe_kw}_{cycle_index}", "regime": "RELATIVITY_ARXIV", "name": f"ArXiv_Relativity_{safe_kw}", "query": kw}
-
-    for item in SEED_CATALOGS:
-        if item["id"] not in tested_ids and item.get("regime") == target_regime:
-            return item
-    for item in SEED_CATALOGS:
-        if item["id"] not in tested_ids:
-            return item
-
-    rk = state.get("regime_keywords", DEFAULT_STATE["regime_keywords"])
-    exhausted = set(state.get("exhausted_keywords", []))
-    kw_list = [k for k in rk.get(target_regime, ["galaxy rotation curve"]) if k not in exhausted]
-    if not kw_list:
-        kw_list = list(rk.get(target_regime, ["galaxy rotation curve"]))
-
-    for kw in kw_list:
-        found_any_new = False
-        for srv in ["vizier.cfa.harvard.edu", "vizier.idia.ac.za"]:
-            try:
-                v = Vizier(vizier_server=srv, timeout=25)
-                found = v.find_catalogs(kw, max_catalogs=45)
-                for cat_id, cat_info in found.items():
-                    if cat_id not in tested_ids and cat_id.startswith(("J/", "VII/")):
-                        found_any_new = True
-                        desc = str(getattr(cat_info, "description", kw))[:42].replace(" ", "_")
-                        return {
-                            "id": cat_id,
-                            "regime": target_regime,
-                            "name": f"Auto_{desc}",
-                            "preferred_mirror": srv,
-                        }
-            except Exception as e:
-                print(f"Mirror search warning on {srv} for '{kw}': {e}")
-        if not found_any_new and kw not in exhausted:
-            state.setdefault("exhausted_keywords", []).append(kw)
-    return None
-
-def fetch_catalog_tables(cat_entry):
-    cat_id = cat_entry["id"]
-    servers = list(VIZIER_SERVERS)
-    pref = cat_entry.get("preferred_mirror")
-    if pref and pref in servers:
-        servers.remove(pref)
-        servers.insert(0, pref)
-
-    last_err = "Empty table list across active mirrors"
-    for srv in servers:
-        try:
-            print(f"Fetching {cat_id} [{cat_entry.get('regime', 'MULTI')}] via mirror [{srv}]...")
-            v = Vizier(columns=["*"], row_limit=3000, vizier_server=srv, timeout=20)
-            cats = v.get_catalogs(cat_id)
-            if len(cats) > 0:
-                out = [(tname, cats[tname].to_pandas()) for tname in cats.keys()]
-                return out, srv
-        except Exception as e:
-            print(f"Mirror {srv} failed for {cat_id}: {str(e)[:140]}")
-            last_err = e
-    raise RuntimeError(f"Catalogue {cat_id} unavailable on active mirrors: {last_err}")
 
 def build_python_digest(dfs):
     digest = []
@@ -832,34 +1036,44 @@ def run_single_cycle(api_keys, burst_index):
     digest_text = ""
     total_rows = 0
 
-    for attempt_idx in range(9):
-        # Fixed 4-pillar rotation: use max_cycle + attempt_idx so every pillar fires cleanly in order
-        cand = discover_next_target(tested, state, max_cycle + attempt_idx)
+    for attempt_idx in range(12):
+        cand = discover_next_target(tested, state, max_cycle + attempt_idx, api_keys=api_keys)
         if not cand:
-            print("No untested targets available.")
-            return False
+            print(f"Pillar attempt {attempt_idx+1} dry; stepping to next pillar...")
+            continue
 
         if cand["regime"] == "RELATIVITY_ARXIV":
-            try:
-                print(f"Searching live arXiv [gr-qc / astro-ph] for: {cand['query']}...")
-                papers = fetch_arxiv_papers(cand["query"], max_results=6)
-                if papers:
-                    target = cand
-                    used_mirror = "export.arxiv.org"
-                    total_rows = len(papers)
-                    digest_text = "\n\n".join(
-                        f"### arXiv:{p['arxiv_id']} ({p['published']}) — {p['title']}\n{p['abstract']}"
-                        for p in papers
-                    )
-                    break
-                else:
-                    print(f"arXiv returned 0 papers for '{cand['query']}'; advancing to next pillar...")
-            except Exception as e:
-                print(f"arXiv search warning: {e}")
+            print(f"Searching relativity networks [arXiv -> INSPIRE-HEP -> OpenAlex] for: {cand['query']}...")
+            papers, src_net = fetch_relativity_literature(cand["query"], max_results=6)
+            if papers:
+                target = cand
+                used_mirror = src_net
+                total_rows = len(papers)
+                digest_text = "\n\n".join(
+                    f"### {p['id']} ({p['published']}) — {p['title']}\n{p['abstract']}"
+                    for p in papers
+                )
+                break
+            else:
+                print(f"All 3 literature networks returned 0 papers for '{cand['query']}'; advancing...")
                 continue
         else:
             try:
-                dfs, used_mirror = fetch_catalog_tables(cand)
+                dfs, used_mirror = fetch_catalog_tables(cand, state)
+                usable, reason = has_usable_physics_columns(dfs, cand.get("regime", ""))
+                if not usable:
+                    with open(HISTORY_PATH, "a", encoding="utf-8") as f:
+                        f.write(json.dumps({
+                            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                            "vizier_id": cand["id"],
+                            "dataset": cand["name"],
+                            "status": f"SKIPPED_PREFILTER ({reason})",
+                        }) + "\n")
+                    tested.add(cand["id"])
+                    save_state(state)
+                    print(f"Zero-token pre-filter skipped {cand['id']} ({reason}); finding a richer dataset immediately...")
+                    continue
+
                 target = cand
                 for tname, df in dfs:
                     t_clean = tname.replace("/", "_").replace("+", "p")
@@ -876,10 +1090,12 @@ def run_single_cycle(api_keys, burst_index):
                         "error": str(fetch_err)[:160],
                     }) + "\n")
                 tested.add(cand["id"])
-                print(f"Skipped {cand['id']} (not on active mirrors); checking next immediately...")
+                save_state(state)
+                print(f"Skipped {cand['id']} across all mirrors; rerouting to next candidate...")
 
     if target is None:
-        print("Could not find an available dataset or arXiv batch in 9 tries.")
+        save_state(state)
+        print("Could not find an available dataset or literature batch across 12 autonomous attempts.")
         return False
 
     regime = target.get("regime", "MULTI_REGIME")
@@ -889,7 +1105,7 @@ def run_single_cycle(api_keys, burst_index):
 
     user_prompt = f"""
 CURRENT EVOLVING EQUATION & RELATIVISTIC STATE (Cycles 0..{max_cycle}):
-{json.dumps({k: v for k, v in state.items() if k not in ('state_history', 'exhausted_keywords')}, indent=2)}
+{json.dumps({k: v for k, v in state.items() if k not in ('state_history', 'exhausted_keywords', 'mirror_health')}, indent=2)}
 
 LIVE PYTHON BENCHMARK SCORES ON ARCHIVED DATASETS:
 {json.dumps(live_benchmarks, indent=2)}
@@ -897,12 +1113,12 @@ LIVE PYTHON BENCHMARK SCORES ON ARCHIVED DATASETS:
 ACTIVE PILLAR BEING TESTED: {regime}
 SOURCE: {target['id']} ({target['name']}) via {used_mirror}
 
-DATA / LIVE ARXIV LITERATURE DIGEST:
+DATA / LIVE LITERATURE DIGEST:
 {digest_text[:28000]}
 
 Return ONLY valid JSON with these exact keys:
 {{
-  "columns_identified": "exact columns/units OR arXiv papers/equations analyzed",
+  "columns_identified": "exact columns/units OR papers/equations analyzed",
   "quantitative_assessment": "rigorous multi-paragraph UK English critique comparing our Screened 3D Cored-Sphere Echo & relativistic action against this {regime} input (covering GW170817 c_T=c, 2026 Cassini DE440 Q2, lensing, clusters, and CMB)",
   "proposed_single_refinement": "exact mathematical/physical refinement (or why frozen baseline holds)",
   "proposed_relativistic_action": "{state.get('relativistic_action_candidate', '').replace(chr(34), "'")}",
@@ -912,7 +1128,7 @@ Return ONLY valid JSON with these exact keys:
   "proposed_R_macro_kpc": {state.get('R_macro_kpc', 200.0)},
   "verdict": "HOLD_BASELINE or ACCEPT_CANDIDATE or CATALOG_METADATA_ONLY",
   "one_line_takeaway": "concise 15-word summary for SUMMARY.md leaderboard",
-  "next_search_keyword": "fresh search query for {regime}"
+  "next_search_keyword": "short 2-to-4 word search query for {regime}"
 }}
 """
     res_json, model_used = call_model_cascade(api_keys, user_prompt)
@@ -1001,7 +1217,7 @@ def main():
 
     completed_in_burst = 0
     for i in range(CYCLES_PER_RUN):
-        print(f"\n================ V3.3 BURST CYCLE {i+1} OF {CYCLES_PER_RUN} ================")
+        print(f"\n================ V4.0 SELF-HEALING BURST CYCLE {i+1} OF {CYCLES_PER_RUN} ================")
         try:
             cont = run_single_cycle(api_keys, i)
             if not cont:
