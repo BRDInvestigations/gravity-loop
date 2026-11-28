@@ -1,0 +1,11 @@
+# Loop Cycle #37 [GRAV_LENSING]: Auto_QSO_low-z_Ly{alpha}_absorbers_(Tripp+,_199 (`J/ApJ/508/200`)
+*Source: `vizier.cfa.harvard.edu` | Model: `gemini-4-hydrogen (HIGH, Key #1)` | Items/Rows: `357` | Benchmark Gate: `PASS [Saturn=67138x, CMB_R32=1.496, AWES=95.16%, LT=14.96km/s, SLACS_Abel=0.2dex]`*
+
+## 1. Sources / Columns Identified
+J/ApJ/508/200/table1 (154 rows) & table2 (118 rows): Ref, RAJ2000, DEJ2000, z, e_z, Bmag, BMAG, rho; table4 (54 rows) & table5 (31 rows): Lambda, n_Lambda, EW, e_EW, n_EW, EWi, Line, n_Line, zabs, HV. No Einstein radii, weak-lensing shear profiles, stellar velocity dispersions, or X-ray gas-mass observables are present.
+
+## 2. Multi-Regime & Relativistic Assessment
+Quantitative inspection of VizieR J/ApJ/508/200 confirms this catalogue contains low-redshift QSO Lyman-alpha absorber spectroscopy (z_abs up to 0.2968, equivalent widths EW = 35 to 1379 mA) and surrounding galaxy redshifts (z = 0.0205 to 0.3323, B_MAG = -21.7 to -14.9, sightline impact parameters rho = 0.037 to 8.453), providing no gravitational lensing or dynamical mass constraints for the GRAV_LENSING pillar. Across all five live Python validation gates, the baseline framework remains intact without dark matter or per-object tuning: (1) GW170817 tensor speed satisfies exact c_T = c; (2) Solar System Cassini and 2026 DE440 quadrupole bounds pass with g_Sun/g_screen = 67137.7 >> 100 (maintaining |Q_2| << 1.6e-27 s^-2); (3) galactic rotation curves achieve 95.16% pass (5.54 km/s overshoot RMSE) on 289 AWES spirals and 14.96 km/s RMSE on 15 LITTLE THINGS dwarfs; (4) 2D cylindrical Abel projection (PPN gamma = 1) achieves 0.20 dex RMSE across 70 SLACS strong lenses; and (5) conformal-Newtonian ODE integration of the K_2*(Q - Q_0)^2 dust-like scalar-vector mode with kappa_cmb_dust = 5.364 yields CMB acoustic ratios R_12 = 1.701 and R_32 = 1.496 (> 1.05). X-ray cluster hydrostatic mass tests await dedicated gas-mass profile catalogues with cluster_scale_boost held at 1.0.
+
+## 3. Single Refinement & Verdict (`CATALOG_METADATA_ONLY`)
+None warranted from this non-lensing catalogue; hold all universal parameters fixed and ingest genuine strong-lensing Einstein radius and stellar mass measurements (such as SLACS or BELLS) before evaluating any adjustment to the 2D Abel lensing projection or cluster_scale_boost.

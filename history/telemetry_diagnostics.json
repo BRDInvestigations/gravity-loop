@@ -1,13 +1,26 @@
 {
-  "timestamp_utc": "2026-11-28T11:03:45.175017+00:00",
-  "cycles_attempted": 1,
-  "cycles_succeeded": 0,
-  "503_spikes": 0,
-  "429_switches": 3,
+  "timestamp_utc": "2026-11-28T11:17:56.068094+00:00",
+  "cycles_attempted": 3,
+  "cycles_succeeded": 3,
+  "503_spikes": 3,
+  "429_switches": 1,
   "json_latex_repairs": 0,
-  "mirror_failures": [],
-  "prefilter_skips": [],
-  "exceptions": [
-    "Traceback (most recent call last):\n  File \"/home/runner/work/gravity-loop/gravity-loop/auto_loop.py\", line 1440, in main\n    cont = run_single_cycle(api_keys, i)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/gravity-loop/gravity-loop/auto_loop.py\", line 1347, in run_single_cycle\n    res_json, model_used = call_model_cascade(api_keys, user_prompt)\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/gravity-loop/gravity-loop/auto_loop.py\", line 977, in call_model_cascade\n    raise RuntimeError(f\"All models and API keys temporarily unavailable: {last_err}\")\nRuntimeError: All models and API keys temporarily unavailable: 401 UNAUTHENTICATED. {'error': {'code': 401, 'message': 'API key not valid. Please pass a valid API key.', 'status': 'UNAUTHENTICATED', 'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', 'reason': 'ACCESS_TOKEN_TYPE_UNSUPPORTED', 'metadata': {'method': 'google.ai.generativelanguage.v1.GenerativeService.GenerateContent', 'service': 'generativelanguage.googleapis.com'}}]}}\n"
-  ]
+  "mirror_failures": [
+    "vizier.nao.ac.jp",
+    "vizier.china-vo.org",
+    "vizier.iucaa.ernet.in",
+    "vizier.cds.unistra.fr",
+    "vizier.nao.ac.jp",
+    "vizier.china-vo.org",
+    "vizier.iucaa.ernet.in",
+    "vizier.cds.unistra.fr"
+  ],
+  "prefilter_skips": [
+    "J/A+A/681/A100:No kinematic/HI velocity columns detected",
+    "J/MNRAS/520/L85:No kinematic/HI velocity columns detected",
+    "J/ApJ/530/783:No kinematic/HI velocity columns detected",
+    "J/ApJ/824/86:No lensing/mass/dispersion columns detected",
+    "J/ApJ/668/643:No lensing/mass/dispersion columns detected"
+  ],
+  "exceptions": []
 }

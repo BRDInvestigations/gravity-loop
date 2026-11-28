@@ -39,20 +39,25 @@
   ],
   "mirror_health": {
     "vizier.cfa.harvard.edu": 30,
-    "vizier.nao.ac.jp": -20,
-    "vizier.china-vo.org": -20,
+    "vizier.nao.ac.jp": -28,
+    "vizier.china-vo.org": -28,
     "vizier.idia.ac.za": -2,
-    "vizier.iucaa.ernet.in": -20,
-    "vizier.cds.unistra.fr": -24
+    "vizier.iucaa.ernet.in": -28,
+    "vizier.cds.unistra.fr": -30
   },
   "last_benchmark_scores": {
     "saturn_ratio": 67137.7,
     "saturn_safe": true,
+    "cmb_r12_peak1_peak2": 1.701,
+    "cmb_r32_peak3_peak2": 1.496,
+    "cmb_third_peak_pass": true,
     "awes_n": 289,
     "awes_pass_pct": 95.16,
     "awes_overshoot_rmse": 5.54,
     "little_things_n": 15,
-    "little_things_rmse": 14.96
+    "little_things_rmse": 14.96,
+    "slacs_lenses_n": 70,
+    "slacs_abel_dex_rmse": 0.2
   },
   "regime_keywords": {
     "ROTATION_CURVE": [
@@ -96,7 +101,9 @@
       "weak lensing shear",
       "CLASH lensing mass",
       "SLACS lens mass",
-      "SL2S lens"
+      "SL2S lens",
+      "SLACS Einstein radius",
+      "CLASH cluster gas lensing"
     ],
     "GALAXY_CLUSTER": [
       "galaxy cluster X-ray mass velocity dispersion",
@@ -110,7 +117,8 @@
       "cluster gas mass",
       "Chandra cluster mass",
       "XMM cluster hydrostatic",
-      "Planck SZ clusters"
+      "Planck SZ clusters",
+      "cluster hydrostatic gas mass"
     ],
     "RELATIVITY_ARXIV": [
       "relativistic MOND CMB gravitational waves",

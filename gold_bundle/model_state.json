@@ -1,5 +1,5 @@
 {
-  "equation_version": "v1.0_Screened_3D_Cored_Sphere_Echo",
+  "equation_version": "v6.0_TextbookEngine_5Pillar_ODE_Abel_Echo",
   "g_dag_ms2": 1.28825e-10,
   "g_screen_ms2": 9.625e-10,
   "kappa": 0.5492,
@@ -8,6 +8,7 @@
   "y_etg_spheroid": 0.854,
   "cluster_scale_boost": 1.0,
   "R_macro_kpc": 200.0,
+  "kappa_cmb_dust": 5.364,
   "relativistic_action_candidate": "S = int d^4x sqrt(-g) [ R/(16*pi*G) + (1/(16*pi*G)) * F(Q, Y) * exp(-|grad Phi|/g_screen) + lambda*(A_mu A^mu + 1) + L_matter ] \u2014 baseline screened scalar-vector (AeST-like) ansatz satisfying c_T = c (GW170817), PPN gamma = 1 (lensing), and exponential Solar System screening.",
   "relativistic_checks": {
     "gw170817_ct_equals_c": true,
@@ -38,20 +39,25 @@
   ],
   "mirror_health": {
     "vizier.cfa.harvard.edu": 30,
-    "vizier.nao.ac.jp": -8,
-    "vizier.china-vo.org": -8,
+    "vizier.nao.ac.jp": -28,
+    "vizier.china-vo.org": -28,
     "vizier.idia.ac.za": -2,
-    "vizier.iucaa.ernet.in": -8,
-    "vizier.cds.unistra.fr": -12
+    "vizier.iucaa.ernet.in": -28,
+    "vizier.cds.unistra.fr": -30
   },
   "last_benchmark_scores": {
     "saturn_ratio": 67137.7,
     "saturn_safe": true,
+    "cmb_r12_peak1_peak2": 1.701,
+    "cmb_r32_peak3_peak2": 1.496,
+    "cmb_third_peak_pass": true,
     "awes_n": 289,
     "awes_pass_pct": 95.16,
     "awes_overshoot_rmse": 5.54,
     "little_things_n": 15,
-    "little_things_rmse": 14.96
+    "little_things_rmse": 14.96,
+    "slacs_lenses_n": 70,
+    "slacs_abel_dex_rmse": 0.2
   },
   "regime_keywords": {
     "ROTATION_CURVE": [
@@ -94,7 +100,10 @@
       "CASTLES gravitational lens",
       "weak lensing shear",
       "CLASH lensing mass",
-      "SLACS lens mass"
+      "SLACS lens mass",
+      "SL2S lens",
+      "SLACS Einstein radius",
+      "CLASH cluster gas lensing"
     ],
     "GALAXY_CLUSTER": [
       "galaxy cluster X-ray mass velocity dispersion",
@@ -108,7 +117,8 @@
       "cluster gas mass",
       "Chandra cluster mass",
       "XMM cluster hydrostatic",
-      "Planck SZ clusters"
+      "Planck SZ clusters",
+      "cluster hydrostatic gas mass"
     ],
     "RELATIVITY_ARXIV": [
       "relativistic MOND CMB gravitational waves",
@@ -120,7 +130,10 @@
       "AeST cosmology CMB",
       "AeST CMB lensing",
       "AeST CMB perturbations",
-      "Skordis Zlosnik CMB"
+      "Skordis Zlosnik CMB",
+      "Skordis Zlosnik AeST CMB",
+      "aether scalar tensor lensing clusters",
+      "screened modified gravity galaxy clusters"
     ]
   },
   "search_keywords_queue": [

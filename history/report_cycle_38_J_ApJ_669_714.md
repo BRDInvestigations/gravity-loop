@@ -1,0 +1,11 @@
+# Loop Cycle #38 [GRAV_LENSING]: Auto_Subaru_weak-lensing_survey._I._(Miyazaki+, (`J/ApJ/669/714`)
+*Source: `vizier.cfa.harvard.edu` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `114` | Benchmark Gate: `PASS [Saturn=67138x, CMB_R32=1.496, AWES=95.16%, LT=14.96km/s, SLACS_Abel=0.2dex]`*
+
+## 1. Sources / Columns Identified
+table1 (13 rows): Field, RAJ2000, DEJ2000, Area, SArea, Seeing, e_Seeing, rhoGal, e_rhoGal, TexpR, TexpC, TexpN; table2 (101 rows): Field, Seq, [MHE2007], RAJ2000, DEJ2000, S/N, kappa, Ng, zF1, zF2, zF3, z, n_z, zNEDG, Notes
+
+## 2. Multi-Regime & Relativistic Assessment
+Catalogue J/ApJ/669/714 (Miyazaki et al. 2007 Subaru weak-lensing survey) provides 13 field metadata entries in table1 (mean effective area 1.2862 deg^2, mean seeing 0.6769 arcsec, background galaxy density 34.28 arcmin^-2) and 101 shear-selected mass peak candidates in table2 (S/N 3.69 to 8.15, convergence kappa 0.044 to 0.156 with median 0.083, galaxy counts Ng 13 to 83, and sparse optical redshifts for a subset). Crucially, the tables contain no baryonic mass observables (neither stellar mass M_* nor X-ray intracluster gas mass M_gas), no velocity dispersions, and no radial tangential-shear profiles or Einstein radii R_E. Consequently, the 3D-to-2D Abel-projected lensing mass M_cyl(<R_E) and the macroscopic cluster boost f_macro(R) cannot be quantitatively tested against baryonic inputs using this catalogue alone. Meanwhile, all 5 live Python validation gates remain satisfied at baseline: Saturn Cassini DE440 screening ratio g_Sun/g_screen = 67137.7 (> 100, Q2 << 1.6e-27 s^-2), exact tensor wave speed c_T = c consistent with GW170817, PPN gamma = 1 for Abel-projected SLACS strong lensing (70 lenses at 0.2 dex RMSE), AWES 289 spirals (95.16% pass rate, 5.54 km/s overshoot RMSE), LITTLE THINGS 15 dwarfs (14.96 km/s RMSE), and the conformal-Newtonian CMB ODE solver with kappa_cmb_dust = 5.364 yielding R_32 = 1.496 (> 1.05) and R_12 = 1.701.
+
+## 3. Single Refinement & Verdict (`CATALOG_METADATA_ONLY`)
+Retain all baseline parameters unchanged (g_dag = 1.28825e-10 m/s^2, g_screen = 9.625e-10 m/s^2, cluster_scale_boost = 1.0, R_macro_kpc = 200.0, kappa_cmb_dust = 5.364) because J/ApJ/669/714 lacks baryonic mass profiles and radial lensing measurements required to constrain cluster_scale_boost or R_macro_kpc without overfitting.

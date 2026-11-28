@@ -59,10 +59,15 @@ def make_url(scheme, host, path=""):
 
 SEED_CATALOGS = [
     {"id": "J/ApJ/640/691",   "regime": "GALAXY_CLUSTER", "name": "Chandra_Xray_Clusters_Mgas_Vikhlinin2006"},
+    {"id": "J/ApJ/692/1033",  "regime": "GALAXY_CLUSTER", "name": "Chandra_Cluster_M500_fgas_Vikhlinin2009"},
     {"id": "J/A+A/501/61",    "regime": "GALAXY_CLUSTER", "name": "Xray_Cluster_Gas_HydroMass_Ettori2009"},
     {"id": "J/ApJ/567/716",   "regime": "GALAXY_CLUSTER", "name": "HIFLUGCS_106_Xray_Clusters_Reiprich2002"},
+    {"id": "J/A+A/573/A118",  "regime": "GALAXY_CLUSTER", "name": "XMM_Galaxy_Groups_M500_Mgas_Lovisari2015"},
+    {"id": "J/ApJ/711/1033",  "regime": "GALAXY_CLUSTER", "name": "Xray_Cluster_Mass_Mgas_Mantz2010"},
     {"id": "J/A+A/621/A40",   "regime": "GALAXY_CLUSTER", "name": "XCOP_Cluster_Hydrostatic_Eckert2019"},
     {"id": "J/A+A/516/A31",   "regime": "GALAXY_CLUSTER", "name": "REXCESS_Xray_Clusters_Pratt2010"},
+    {"id": "J/A+A/594/A27",   "regime": "GALAXY_CLUSTER", "name": "Planck_PSZ2_SZ_Cluster_Masses_2016"},
+    {"id": "J/ApJ/754/119",   "regime": "GALAXY_CLUSTER", "name": "Xray_Cluster_Gas_Fraction_Landry2013"},
     {"id": "J/ApJ/744/41",    "regime": "GRAV_LENSING",   "name": "BELLS_Strong_Lensing_EinsteinRadii_Brownstein2012"},
     {"id": "J/ApJ/824/86",    "regime": "GRAV_LENSING",   "name": "SL2S_Strong_Lensing_Sonnenfeld2015"},
     {"id": "J/A+A/678/A208",  "regime": "ROTATION_CURVE", "name": "Gaia_DR3_MilkyWay_Jiao2023"},
@@ -71,11 +76,11 @@ SEED_CATALOGS = [
 
 DEFAULT_VIZIER_MIRRORS = [
     "vizier.cfa.harvard.edu",
+    "vizier.u-strasbg.fr",
+    "vizier.idia.ac.za",
     "vizier.nao.ac.jp",
     "vizier.china-vo.org",
-    "vizier.idia.ac.za",
     "vizier.iucaa.ernet.in",
-    "vizier.cds.unistra.fr",
 ]
 
 if os.environ.get("PAID_TIER", "0") == "1":
@@ -148,7 +153,7 @@ def get_ordered_key_indices(num_keys):
 def get_ranked_mirrors(state, preferred=None):
     scores = state.setdefault("mirror_health", {m: 0 for m in DEFAULT_VIZIER_MIRRORS})
     for m in DEFAULT_VIZIER_MIRRORS:
-        scores.setdefault(m, 0)
+        scores.setdefault(m, 0 if m in ("vizier.cfa.harvard.edu", "vizier.u-strasbg.fr", "vizier.idia.ac.za") else -10)
     ranked = sorted(DEFAULT_VIZIER_MIRRORS, key=lambda m: scores.get(m, 0), reverse=True)
     if preferred and preferred in ranked:
         ranked.remove(preferred)
@@ -199,7 +204,7 @@ STRICT WRITING RULES (Follow every rule carefully):
 """.strip()
 
 DEFAULT_STATE = {
-    "equation_version": "v6.0_TextbookEngine_5Pillar_ODE_Abel_Echo",
+    "equation_version": "v6.1_TextbookEngine_5Pillar_ODE_Abel_Echo",
     "g_dag_ms2": 1.28825e-10,
     "g_screen_ms2": 9.625e-10,
     "kappa": 0.5492,
@@ -232,12 +237,12 @@ DEFAULT_STATE = {
     "state_history": [],
     "exhausted_keywords": [],
     "mirror_health": {
-        "vizier.cfa.harvard.edu": 15,
-        "vizier.nao.ac.jp": 4,
-        "vizier.china-vo.org": 4,
-        "vizier.idia.ac.za": -2,
-        "vizier.iucaa.ernet.in": 0,
-        "vizier.cds.unistra.fr": -4,
+        "vizier.cfa.harvard.edu": 18,
+        "vizier.u-strasbg.fr": 10,
+        "vizier.idia.ac.za": 6,
+        "vizier.nao.ac.jp": -10,
+        "vizier.china-vo.org": -10,
+        "vizier.iucaa.ernet.in": -10,
     },
     "last_benchmark_scores": {},
     "regime_keywords": {
@@ -247,20 +252,25 @@ DEFAULT_STATE = {
             "Fabry-Perot kinematics",
             "dwarf HI kinematics",
             "DiskMass kinematics",
+            "3D-Barolo HI",
+            "Verheijen Ursa Major",
         ],
         "GRAV_LENSING": [
             "SLACS lens",
-            "strong lensing mass",
-            "Einstein radius lens",
-            "CASTLES gravitational lens",
-            "SL2S lens",
+            "Auger SLACS",
+            "Bolton SLACS",
+            "Sonnenfeld SL2S",
+            "Shu BELLS",
+            "Einstein radius dispersion",
         ],
         "GALAXY_CLUSTER": [
-            "HIFLUGCS clusters",
-            "cluster gas mass",
-            "Chandra cluster mass",
-            "XMM cluster hydrostatic",
-            "Planck SZ clusters",
+            "Vikhlinin cluster M500",
+            "Lovisari cluster Mgas",
+            "Mantz cluster gas",
+            "HIFLUGCS M500",
+            "Planck SZ M500",
+            "MCXC cluster M500",
+            "Chandra cluster Mgas",
         ],
         "RELATIVITY_ARXIV": [
             "Skordis Zlosnik AeST CMB",
@@ -287,7 +297,13 @@ def load_or_init_state():
                     existing.append(seed_kw)
             rk_loaded[k] = existing
         merged["regime_keywords"] = rk_loaded
-        for key in ("exhausted_keywords", "R_macro_kpc", "kappa_cmb_dust", "relativistic_action_candidate", "relativistic_checks", "mirror_health"):
+        mh = merged.get("mirror_health", {})
+        if "vizier.cds.unistra.fr" in mh:
+            mh.pop("vizier.cds.unistra.fr", None)
+        for m, val in DEFAULT_STATE["mirror_health"].items():
+            mh.setdefault(m, val)
+        merged["mirror_health"] = mh
+        for key in ("exhausted_keywords", "R_macro_kpc", "kappa_cmb_dust", "relativistic_action_candidate", "relativistic_checks"):
             if key not in loaded:
                 merged[key] = json.loads(json.dumps(DEFAULT_STATE[key]))
         return merged
@@ -478,7 +494,7 @@ def build_arxiv_search_queries(query_str):
     ]
 
 def fetch_relativity_literature(query_str, max_results=6):
-    headers = {"User-Agent": "GravityLoopAutonomousBot/6.0"}
+    headers = {"User-Agent": "GravityLoopAutonomousBot/6.1"}
 
     arxiv_url = make_url("https", "export.arxiv.org", "/api/query")
     ns = {"atom": make_url("http", "www.w3.org", "/2005/Atom")}
@@ -620,7 +636,7 @@ def discover_next_target(tested_ids, state, target_regime, cycle_num, api_keys=N
             for srv in get_ranked_mirrors(state)[:3]:
                 for short_kw in simplify_vizier_keyword(kw):
                     try:
-                        v = Vizier(vizier_server=srv, timeout=18)
+                        v = Vizier(vizier_server=srv, timeout=14)
                         found = v.find_catalogs(short_kw, max_catalogs=45)
                         record_mirror_result(state, srv, True)
                         if not found:
@@ -628,7 +644,7 @@ def discover_next_target(tested_ids, state, target_regime, cycle_num, api_keys=N
                         for cat_id, cat_info in found.items():
                             if isinstance(cat_id, str) and cat_id not in tested_ids and cat_id.startswith(("J/", "VII/")):
                                 found_any_new = True
-                                desc = str(getattr(cat_info, "description", short_kw) or short_kw)[:42].replace(" ", "_")
+                                desc = str(getattr(cat_info, "description", short_kw) or short_kw)[:48].replace(" ", "_")
                                 return {
                                     "id": cat_id,
                                     "regime": target_regime,
@@ -656,13 +672,13 @@ def discover_next_target(tested_ids, state, target_regime, cycle_num, api_keys=N
     return None
 
 def fetch_via_direct_http_tsv(cat_id, mirror):
-    scheme = "https" if mirror in ("vizier.cfa.harvard.edu", "vizier.idia.ac.za", "vizier.cds.unistra.fr") else "http"
+    scheme = "https" if mirror in ("vizier.cfa.harvard.edu", "vizier.u-strasbg.fr", "vizier.idia.ac.za") else "http"
     url = make_url(scheme, mirror, "/viz-bin/asu-tsv")
     resp = requests.get(
         url,
         params={"-source": cat_id, "-out.max": "3000", "-out": "*"},
-        timeout=22,
-        headers={"User-Agent": "GravityLoopAutonomousBot/6.0"},
+        timeout=16,
+        headers={"User-Agent": "GravityLoopAutonomousBot/6.1"},
     )
     resp.raise_for_status()
     blocks = [b.strip() for b in re.split(r"\n\s*\n", resp.text) if b.strip()]
@@ -691,44 +707,87 @@ def fetch_catalog_tables(cat_entry, state):
     last_err = "Empty table list across all global mirrors"
 
     for srv in servers:
+        conn_failed = False
         try:
             print(f"Fetching {cat_id} [{cat_entry.get('regime', 'MULTI')}] via mirror [{srv}]...")
-            v = Vizier(columns=["*"], row_limit=3000, vizier_server=srv, timeout=20)
+            v = Vizier(columns=["*"], row_limit=3000, vizier_server=srv, timeout=15)
             cats = v.get_catalogs(cat_id)
             if len(cats) > 0:
                 record_mirror_result(state, srv, True)
                 out = [(tname, cats[tname].to_pandas()) for tname in cats.keys()]
                 return out, srv
         except Exception as e:
-            print(f"astroquery on [{srv}] failed for {cat_id}: {str(e)[:120]}")
+            err_txt = str(e)
+            print(f"astroquery on [{srv}] failed for {cat_id}: {err_txt[:120]}")
             record_mirror_result(state, srv, False)
             last_err = e
+            if any(k in err_txt for k in ("ConnectTimeout", "Max retries exceeded", "NameResolutionError", "timed out", "ConnectionError")):
+                conn_failed = True
 
-        try:
-            out_tsv = fetch_via_direct_http_tsv(cat_id, srv)
-            if out_tsv:
-                record_mirror_result(state, srv, True)
-                print(f"Recovered {cat_id} via direct HTTP TSV fallback on [{srv}]!")
-                return out_tsv, f"{srv} (HTTP-TSV)"
-        except Exception:
-            pass
+        if not conn_failed:
+            try:
+                out_tsv = fetch_via_direct_http_tsv(cat_id, srv)
+                if out_tsv:
+                    record_mirror_result(state, srv, True)
+                    print(f"Recovered {cat_id} via direct HTTP TSV fallback on [{srv}]!")
+                    return out_tsv, f"{srv} (HTTP-TSV)"
+            except Exception:
+                pass
 
     raise RuntimeError(f"Catalogue {cat_id} unavailable across all 6 mirrors & HTTP-TSV: {last_err}")
 
-def has_usable_physics_columns(dfs, regime):
-    all_cols = " ".join(str(c).lower() for _, df in dfs for c in df.columns)
+def has_usable_physics_columns(dfs, regime, cat_name=""):
+    desc_l = cat_name.lower()
+    off_topic_markers = (
+        "absorber", "ly{alpha}", "lyalpha", "qso_", "quasar", "point_source",
+        "x-ray_sources_in_m", "pulsar", "supernov", "exoplanet", "eclipsing", "yso", "agb"
+    )
+    if any(m in desc_l for m in off_topic_markers):
+        return False, f"Off-topic catalogue title ({cat_name[:35]})"
+
     total_rows = sum(len(df) for _, df in dfs)
     if total_rows < 5:
         return False, f"Too few rows ({total_rows})"
+
+    col_names = [str(c).lower().strip() for _, df in dfs for c in df.columns]
+    col_tokens = set()
+    for c in col_names:
+        for tok in re.split(r"[^a-z0-9]+", c):
+            if tok:
+                col_tokens.add(tok)
+
+    def has_col(exact_tokens, prefixes=()):
+        if any(t in col_tokens for t in exact_tokens):
+            return True
+        return any(c.startswith(p) for c in col_names for p in prefixes)
+
     if regime == "ROTATION_CURVE":
-        ok = any(k in all_cols for k in ("vel", "vrot", "vcirc", "vmax", "vflat", "vh", "w50", "w20", "sigma", "mhi", "mgas"))
+        ok = has_col(
+            {"vel", "vrot", "vcirc", "vmax", "vflat", "vlos", "vsys", "w50", "w20", "vrad", "vc", "vh"},
+            ("vrot", "vcirc", "vmax", "vflat", "w50", "w20", "vel")
+        )
         return ok, "No kinematic/HI velocity columns detected"
+
     if regime == "GRAV_LENSING":
-        ok = any(k in all_cols for k in ("re", "theta", "ein", "lens", "kappa", "gamma", "shear", "sigma", "mass", "mstar", "ml", "m200", "m500"))
-        return ok, "No lensing/mass/dispersion columns detected"
+        has_lens = has_col(
+            {"re", "rein", "re_kpc", "thetae", "theta_e", "einstein", "lens", "kappa", "shear", "gamma", "zl", "zs"},
+            ("re_", "rein", "thetae", "theta_e", "einst", "kappa", "shear", "lens")
+        )
+        has_mass = has_col(
+            {"sigma", "sigmav", "vdisp", "mass", "mstar", "logm", "logmc", "logms", "ml", "m200", "m500", "mtot", "mdyn", "m_star"},
+            ("sigma", "vdisp", "mstar", "logm", "m200", "m500", "ml")
+        )
+        if not (has_lens and has_mass):
+            return False, "Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns"
+        return True, "OK"
+
     if regime == "GALAXY_CLUSTER":
-        ok = any(k in all_cols for k in ("mgas", "m500", "m200", "mhyd", "mvir", "tx", "kt", "sigma", "vdisp", "lx", "fgas"))
-        return ok, "No cluster mass/gas/dispersion columns detected"
+        ok = has_col(
+            {"mgas", "m500", "m200", "mhyd", "mvir", "mtot", "fgas", "tx", "kt", "vdisp", "sigmav", "r500", "r200", "m_gas", "m_500"},
+            ("mgas", "m500", "m200", "mhyd", "mvir", "fgas", "r500", "r200", "vdisp")
+        )
+        return ok, "No cluster M_gas/M_500/T_X/dispersion columns detected"
+
     return True, "OK"
 
 def compute_saved_benchmarks(params):
@@ -1259,7 +1318,7 @@ def run_single_cycle(api_keys, burst_index):
 
     for pillar_offset in range(len(regimes)):
         active_regime = regimes[(primary_idx + pillar_offset) % len(regimes)]
-        for inner_try in range(4):
+        for inner_try in range(6):
             cand = discover_next_target(tested, state, active_regime, max_cycle + inner_try, api_keys=api_keys)
             if not cand:
                 break
@@ -1282,7 +1341,7 @@ def run_single_cycle(api_keys, burst_index):
             else:
                 try:
                     dfs, used_mirror = fetch_catalog_tables(cand, state)
-                    usable, reason = has_usable_physics_columns(dfs, cand.get("regime", ""))
+                    usable, reason = has_usable_physics_columns(dfs, cand.get("regime", ""), cand.get("name", ""))
                     if not usable:
                         RUN_TELEMETRY["prefilter_skips"].append(f"{cand['id']}:{reason}")
                         with open(HISTORY_PATH, "a", encoding="utf-8") as f:
@@ -1435,7 +1494,7 @@ def main():
 
     completed_in_burst = 0
     for i in range(CYCLES_PER_RUN):
-        print(f"\n================ V6.0 TEXTBOOK ENGINE CYCLE {i+1} OF {CYCLES_PER_RUN} ================")
+        print(f"\n================ V6.1 TEXTBOOK ENGINE CYCLE {i+1} OF {CYCLES_PER_RUN} ================")
         try:
             cont = run_single_cycle(api_keys, i)
             if not cont:
