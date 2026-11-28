@@ -25,15 +25,31 @@ jobs:
       - name: Checkout repository folder
         uses: actions/checkout@v6
 
+      - name: Check 6-Pillar Publication Finish Line (0p Instant Stop)
+        id: finish_check
+        env:
+          ARCH_MODE_IN: ${{ github.event.inputs.architect_mode || 'smart' }}
+        run: |
+          if [ -f gold_bundle/READY_FOR_PUBLICATION.md ] && [ "$ARCH_MODE_IN" != "force_upgrade" ]; then
+            echo "=== ALL 6 COSMIC PILLARS VERIFIED (READY_FOR_PUBLICATION.md FOUND) ==="
+            echo "Stopping immediately in 0.1s so 0p of API credits are spent."
+            echo "halted=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "halted=0" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up Python
+        if: steps.finish_check.outputs.halted != '1'
         uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
       - name: Install science, astroquery, and AI packages
+        if: steps.finish_check.outputs.halted != '1'
         run: python -m pip install --upgrade pip numpy pandas scipy requests astropy astroquery "google-genai>=1.0.0"
 
       - name: Sanitise and verify dual API keys (mobile paste-proof)
+        if: steps.finish_check.outputs.halted != '1'
         env:
           RAW_KEY_1: ${{ secrets.GEMINI_API_KEY }}
 
@@ -71,7 +87,8 @@ jobs:
           print(f"Sanitised API keys exported cleanly: count={len([x for x in (k1, k2) if x])}")
           PYEOF
 
-      - name: Run 5-Pillar Engine with Automatic Backup & Self-Revert Guard
+      - name: Run 6-Pillar Engine with Automatic Backup & Self-Revert Guard
+        if: steps.finish_check.outputs.halted != '1'
         id: primary_loop
         env:
           CYCLES_PER_RUN: ${{ github.event.inputs.cycles_per_run || '3' }}
@@ -107,6 +124,7 @@ jobs:
           exit 0
 
       - name: Autonomous Textbook Architect & 6-Gate Code Scanner (Hydrogen HIGH Only)
+        if: steps.finish_check.outputs.halted != '1'
         env:
           LOOP_EXIT_CODE: ${{ steps.primary_loop.outputs.loop_exit || '0' }}
           AUTO_REVERTED: ${{ steps.primary_loop.outputs.auto_reverted || '0' }}
@@ -122,12 +140,17 @@ jobs:
           os.makedirs("history/backups", exist_ok=True)
           os.makedirs("gold_bundle", exist_ok=True)
 
+          if os.path.exists("gold_bundle/READY_FOR_PUBLICATION.md") and os.environ.get("ARCHITECT_MODE", "smart") != "force_upgrade":
+              print("READY_FOR_PUBLICATION.md active; skipping Architect call (0p spent).")
+              sys.exit(0)
+
           LOOP_EXIT = int(os.environ.get("LOOP_EXIT_CODE", "0"))
           REVERTED_FLAG = os.environ.get("AUTO_REVERTED", "0") == "1"
           ARCH_MODE = os.environ.get("ARCHITECT_MODE", "smart").strip().lower()
           PAID_TIER = os.environ.get("PAID_TIER", "0").strip()
           CODE_LOG_PATH = "gold_bundle/CODE_EVOLUTION_LOG.md"
           GOLD_ZIP_PATH = "gold_bundle/LATEST_GOLD_PACK.zip"
+          COUNT_TRACKER = "history/last_architect_count.txt"
 
           if ARCH_MODE == "off" and LOOP_EXIT in (0, 75) and not REVERTED_FLAG:
               print("Textbook Architect set to 'off' and run was clean. Standing by.")
@@ -142,6 +165,19 @@ jobs:
               with open("/tmp/loop_run.log", "r", encoding="utf-8", errors="replace") as f:
                   run_log = f.read()
 
+          completed_count = 0
+          if os.path.exists("history/loop_history.jsonl"):
+              with open("history/loop_history.jsonl", "r", encoding="utf-8", errors="replace") as hf:
+                  completed_count = sum(1 for ln in hf if '"verdict":' in ln)
+
+          last_arch_count = 50
+          if os.path.exists(COUNT_TRACKER):
+              try:
+                  with open(COUNT_TRACKER, "r", encoding="utf-8") as cf:
+                      last_arch_count = int(cf.read().strip())
+              except Exception:
+                  last_arch_count = 50
+
           has_error = (LOOP_EXIT != 0) or REVERTED_FLAG or ("Traceback" in run_log)
           if ARCH_MODE == "errors_only" and not has_error:
               print("Textbook Architect in 'errors_only' mode and run was clean. Standing by.")
@@ -149,14 +185,9 @@ jobs:
 
           if ARCH_MODE == "smart" and not has_error:
               accept_found = ("ACCEPT_CANDIDATE" in run_log)
-              periodic_due = False
-              if os.path.exists("history/loop_history.jsonl"):
-                  with open("history/loop_history.jsonl", "r", encoding="utf-8", errors="replace") as hf:
-                      completed_cycs = [ln for ln in hf if '"verdict":' in ln]
-                  if len(completed_cycs) > 0 and (len(completed_cycs) % 12 < 3):
-                      periodic_due = True
+              periodic_due = (completed_count - last_arch_count) >= 12
               if not (accept_found or periodic_due):
-                  print("Smart Architect: Clean run with no crashes or parameter shifts; skipping LLM call (0p spent).")
+                  print(f"Smart Architect: Clean run ({completed_count - last_arch_count}/12 cycles since last audit); skipping LLM call (0p spent).")
                   sys.exit(0)
 
           print(f"=== ACTIVATING HYDROGEN-HIGH TEXTBOOK ARCHITECT (mode={ARCH_MODE}, exit={LOOP_EXIT}, reverted={REVERTED_FLAG}) ===")
@@ -192,16 +223,16 @@ jobs:
 
           ARCHITECT_SYSTEM = """
           You are our Principal Relativistic Physics Theorist & Autonomous Python Systems Architect.
-          Audit `auto_loop.py`, our 5-pillar benchmarks (Saturn Cassini, AWES spirals, LITTLE THINGS dwarfs, SLACS Abel 2D strong lensing, 75-mode CMB acoustic ODE solver, and X-ray clusters), and live execution logs to push this theory and pipeline toward textbook-ready completeness.
+          Audit `auto_loop.py`, our 6-pillar benchmarks (Saturn Cassini, AWES spirals, LITTLE THINGS dwarfs, SLACS Abel 2D strong lensing, 75-mode CMB acoustic ODE solver, and 306 X-ray/SZ clusters), and live execution logs to push this theory toward textbook-ready completeness.
 
           DECISION RULES:
-          - Choose `action = "UPGRADE_CODE"` when: (a) any bug, mirror timeout, or pre-filter bottleneck occurred, OR (b) newly downloaded CSVs in `data/` (such as X-ray galaxy clusters with M_gas and M_500, BELLS/SL2S lenses, or 3D-Barolo dwarfs) or cleaner numerical solvers can now be wired into `compute_saved_benchmarks` / `evaluate_python_benchmark_gate`, OR (c) mode is `force_upgrade`.
-          - Choose `action = "HOLD_CODE_LOG_INSIGHT"` (with `updated_python_code = ""`) when `auto_loop.py` executed cleanly and simply needs more scheduled cycles to collect queued datasets before the next code upgrade. Always write a clear UK English `textbook_readiness_audit` explaining what is proven and the exact next milestone.
+          - Choose `action = "UPGRADE_CODE"` ONLY when a genuine bug, bottleneck, or new radial dataset in `data/` requires wiring into `compute_saved_benchmarks`, OR mode is `force_upgrade`.
+          - Choose `action = "HOLD_CODE_LOG_INSIGHT"` (with `updated_python_code = ""`) when `auto_loop.py` executed cleanly and simply needs more scheduled cycles.
 
           NON-NEGOTIABLE RULES WHEN `action = "UPGRADE_CODE"`:
           1. Return the COMPLETE, UNTRUNCATED `auto_loop.py` inside `updated_python_code`.
-          2. Preserve ALL required functions: `make_url`, `load_api_keys`, `check_saturn_safety`, `compute_cmb_acoustic_peaks`, `compute_abel_cylindrical_mass`, `compute_saved_benchmarks`, `evaluate_python_benchmark_gate`, `parse_json_safely`, `call_model_cascade`, `update_living_proposal`, `rebuild_gold_bundle`, `run_single_cycle`, `main`.
-          3. Preserve ALL 5 physics safety locks, zero per-object tuning, dual-key failover (`GEMINI_API_KEY` + `GEMINI_API_KEY_2`), and all `gold_bundle/` & `history/` file paths.
+          2. Preserve ALL required functions (`make_url`, `load_api_keys`, `check_saturn_safety`, `compute_cmb_acoustic_peaks`, `compute_abel_cylindrical_mass`, `compute_saved_benchmarks`, `evaluate_python_benchmark_gate`, `parse_json_safely`, `call_model_cascade`, `update_living_proposal`, `rebuild_gold_bundle`, `run_single_cycle`, `main`), the 6-pillar X-ray cluster solver, and `READY_FOR_PUBLICATION.md` logic.
+          3. Preserve zero per-object tuning, dual-key failover (`GEMINI_API_KEY` + `GEMINI_API_KEY_2`), and all `gold_bundle/` & `history/` paths.
           4. NEVER use `os.system(`, `subprocess.`, `eval(`, `exec(`, or `shutil.rmtree(`, NEVER print API keys, and build all URLs via `make_url(scheme, host, path)` with ZERO raw `http://` or `https://` literals.
           """.strip()
 
@@ -216,11 +247,11 @@ jobs:
               "required": ["action", "textbook_readiness_audit", "improvements_made", "updated_python_code"],
           }
 
-          data_files = sorted(os.listdir("data"))[:40] if os.path.exists("data") else []
+          data_files = sorted(os.listdir("data"))[:45] if os.path.exists("data") else []
           user_prompt = (
               f"MODE: {ARCH_MODE} | LOOP_EXIT: {LOOP_EXIT} | AUTO_REVERTED: {REVERTED_FLAG}\n"
               f"ARCHIVED DATA FILES IN data/: {data_files}\n\n"
-              f"LIVE 5-PILLAR SCOREBOARD:\n{read_tail('history/BENCHMARK_SCOREBOARD.md', 2500)}\n\n"
+              f"LIVE 6-PILLAR SCOREBOARD:\n{read_tail('history/BENCHMARK_SCOREBOARD.md', 2500)}\n\n"
               f"RECENT SUMMARY:\n{read_tail('history/SUMMARY.md', 3500)}\n\n"
               f"TELEMETRY:\n{read_tail('history/telemetry_diagnostics.json', 2500)}\n\n"
               f"PREVIOUS ARCHITECT LOG:\n{read_tail(CODE_LOG_PATH, 2500)}\n\n"
@@ -231,9 +262,8 @@ jobs:
 
           arch_res = None
           used_model = None
-          ordered_keys = keys
           for model_id, think_lvl in ARCHITECT_MODELS:
-              for key_label, key_val in ordered_keys:
+              for key_label, key_val in keys:
                   client = genai.Client(api_key=key_val)
                   for attempt in range(3):
                       try:
@@ -265,6 +295,9 @@ jobs:
           if not arch_res:
               print("Textbook Architect: Hydrogen HIGH unavailable right now; keeping verified auto_loop.py untouched.")
               sys.exit(0)
+
+          with open(COUNT_TRACKER, "w", encoding="utf-8") as cf:
+              cf.write(str(completed_count) + "\n")
 
           action = str(arch_res.get("action", "HOLD_CODE_LOG_INSIGHT")).strip().upper()
           audit_txt = str(arch_res.get("textbook_readiness_audit", "")).strip()
@@ -366,17 +399,17 @@ jobs:
                   log_and_rezip("CANDIDATE_BLOCKED_BY_SCANNER", msg)
                   print("Blocked unsafe candidate; verified auto_loop.py kept intact.")
           else:
-              log_and_rezip("ROADMAP_LOGGED_CODE_HELD", "Current v6.1+ solvers verified optimal; textbook-readiness audit logged.")
+              log_and_rezip("ROADMAP_LOGGED_CODE_HELD", "Current v6.2 solvers verified optimal; textbook-readiness audit logged.")
               print("Textbook Architect logged roadmap insight without modifying working code.")
           PYEOF
 
       - name: Save data, reports, backups, and self-upgraded code back to GitHub
-        if: always()
+        if: steps.finish_check.outputs.halted != '1' && always()
         run: |
           mkdir -p data history/backups gold_bundle
           git config user.name "Gravity Loop Bot"
           git config user.email "actions@github.com"
           git add auto_loop.py data/ history/ gold_bundle/
-          git diff --staged --quiet || git commit -m "Auto-run v6.1+ textbook engine & smart Hydrogen-HIGH architect"
+          git diff --staged --quiet || git commit -m "Auto-run 6-pillar textbook engine & smart Hydrogen-HIGH architect"
           git pull --rebase origin main
           git push
