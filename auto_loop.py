@@ -22,7 +22,7 @@ DOSSIER_PATH    = "gold_bundle/THEORY_DOSSIER.md"
 AMENDMENTS_PATH = "gold_bundle/AMENDMENTS_LOG.md"
 PROPOSAL_PATH   = "gold_bundle/MAIN_THEORY_PROPOSAL.md"
 
-# 4 discovery cycles + 1 living proposal update = 5 API calls/burst (40/day across Hydrogen + 3.8 Flash)
+# 4 discovery cycles + 1 living proposal update = 5 API calls/burst
 CYCLES_PER_RUN = int(os.environ.get("CYCLES_PER_RUN", "4"))
 
 SEED_CATALOGS = [
@@ -54,6 +54,26 @@ else:
         ("gemini-3.8-flash",      "HIGH", 32768),
         ("gemini-3.5-flash-lite", "HIGH", 32768),
     ]
+
+# Tracks which API key (0 = GEMINI_API_KEY, 1 = GEMINI_API_KEY_2) is currently active.
+# Starts on Key #1 and automatically alternates to the other key whenever an error occurs.
+ACTIVE_KEY_INDEX = 0
+
+def load_api_keys():
+    """Loads primary (GEMINI_API_KEY) and optional backup (GEMINI_API_KEY_2) securely."""
+    keys = []
+    k1 = os.environ.get("GEMINI_API_KEY", "").strip()
+    k2 = os.environ.get("GEMINI_API_KEY_2", "").strip()
+    if k1:
+        keys.append(("Key #1", k1))
+    if k2 and k2 != k1:
+        keys.append(("Key #2", k2))
+    return keys
+
+def get_ordered_key_indices(num_keys):
+    """Returns key indices starting with ACTIVE_KEY_INDEX so failover alternates smoothly."""
+    start = ACTIVE_KEY_INDEX % num_keys
+    return [(start + offset) % num_keys for offset in range(num_keys)]
 
 SYSTEM_PHYSICS_PROMPT = """
 You are our Lead Theoretical Astrophysicist, Relativistic Field Theorist, and Strict Anti-Overfitting Critic evolving our dark-matter-free gravity framework across ALL observational and relativistic regimes:
@@ -89,7 +109,7 @@ STRICT WRITING RULES (Follow every rule carefully):
 """.strip()
 
 DEFAULT_STATE = {
-    "equation_version": "v3.1_Relativistic_SelfLearning_With_Living_Proposal",
+    "equation_version": "v3.2_DualKey_Relativistic_SelfLearning_3D_Echo",
     "g_dag_ms2": 1.28825e-10,
     "g_screen_ms2": 9.625e-10,
     "kappa": 0.5492,
@@ -219,11 +239,6 @@ def check_saturn_safety(g_screen_ms2):
     return (g_screen_ms2 > 0) and ((g_saturn / g_screen_ms2) > 100.0)
 
 def clean_human_prose(md_text):
-    """
-    Enforces a natural, non-AI editorial style in Markdown prose:
-    removes em/en-dashes and semicolons outside LaTeX math and tables,
-    capitalises cleanly after replaced semicolons, and trims heavy bolding.
-    """
     text = md_text.strip()
     if text.startswith("```"):
         text = re.sub(r"^```(?:markdown|md)?\s*", "", text)
@@ -269,7 +284,7 @@ def fetch_arxiv_papers(query_str, max_results=6):
         "sortBy": "relevance",
         "sortOrder": "descending",
     }
-    resp = requests.get(url, params=params, timeout=25, headers={"User-Agent": "GravityLoopResearchBot/3.1"})
+    resp = requests.get(url, params=params, timeout=25, headers={"User-Agent": "GravityLoopResearchBot/3.2"})
     resp.raise_for_status()
     root = ET.fromstring(resp.text)
     ns = {"atom": "[http://www.w3.org/2005/Atom](http://www.w3.org/2005/Atom)"}
@@ -404,41 +419,117 @@ def evaluate_python_benchmark_gate(curr_state, cand_params):
         parts.append(f"LT_RMSE={cand_sc['little_things_rmse']}km/s (n={cand_sc['little_things_n']})")
     return True, "PASS [" + ", ".join(parts) + "]", cand_sc
 
-def call_text_cascade(api_key, system_prompt, user_prompt):
-    client = genai.Client(api_key=api_key)
+def parse_json_safely(raw_text):
+    text = raw_text.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    try:
+        return json.loads(text)
+    except Exception:
+        m = re.search(r"\{.*\}", text, flags=re.DOTALL)
+        if m:
+            return json.loads(m.group(0))
+        raise
+
+def call_model_cascade(api_keys, user_prompt):
+    """
+    Model-tier priority with automatic dual-key failover and alternation:
+    Tries top model (gemini-4-hydrogen HIGH) on the active key first; if it errors,
+    immediately fails over to the other API key on the SAME top model and switches
+    ACTIVE_KEY_INDEX so subsequent calls stay on the healthy key (and alternate back on error).
+    Only drops to the next model tier if all available keys fail on the current tier.
+    """
+    global ACTIVE_KEY_INDEX
     last_err = None
     for model_id, think_lvl, max_toks in MODEL_CASCADE:
-        for attempt in range(2):
-            try:
-                print(f"Updating living proposal via {model_id} [thinking={think_lvl}, attempt={attempt+1}]...")
-                cfg = types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    thinking_config=types.ThinkingConfig(thinking_level=think_lvl),
-                    max_output_tokens=min(max_toks, 16384),
-                )
-                resp = client.models.generate_content(
-                    model=model_id,
-                    contents=user_prompt,
-                    config=cfg,
-                )
-                if resp and resp.text:
-                    return resp.text, f"{model_id} ({think_lvl})"
-            except Exception as e:
-                err_s = str(e)
-                print(f"Proposal writer {model_id} returned: {err_s[:220]}")
-                last_err = e
-                if any(k in err_s for k in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED")):
-                    time.sleep(12 * (attempt + 1))
-                    continue
-                break
-    raise RuntimeError(f"Proposal writer unavailable: {last_err}")
+        for k_idx in get_ordered_key_indices(len(api_keys)):
+            key_label, key_val = api_keys[k_idx]
+            client = genai.Client(api_key=key_val)
+            for attempt in range(2):
+                try:
+                    print(f"Calling {model_id} [{key_label}, thinking={think_lvl}, attempt={attempt+1}]...")
+                    cfg = types.GenerateContentConfig(
+                        system_instruction=SYSTEM_PHYSICS_PROMPT,
+                        thinking_config=types.ThinkingConfig(thinking_level=think_lvl),
+                        max_output_tokens=max_toks,
+                        response_mime_type="application/json",
+                    )
+                    resp = client.models.generate_content(
+                        model=model_id,
+                        contents=user_prompt,
+                        config=cfg,
+                    )
+                    if resp and resp.text:
+                        parsed = parse_json_safely(resp.text)
+                        ACTIVE_KEY_INDEX = k_idx
+                        return parsed, f"{model_id} ({think_lvl}, {key_label})"
+                except Exception as e:
+                    err_s = str(e)
+                    print(f"{model_id} on {key_label} returned: {err_s[:240]}")
+                    last_err = e
+                    # Quota exhausted (429) or auth/permission error -> immediately alternate to other key
+                    if any(k in err_s for k in ("429", "RESOURCE_EXHAUSTED", "403", "401", "API_KEY_INVALID")):
+                        if len(api_keys) > 1:
+                            ACTIVE_KEY_INDEX = (k_idx + 1) % len(api_keys)
+                            print(f"Switching active key to {api_keys[ACTIVE_KEY_INDEX][0]} on {model_id}...")
+                        break
+                    # Temporary server spike (503) -> retry once, then alternate to other key
+                    if any(k in err_s for k in ("503", "UNAVAILABLE")):
+                        if attempt == 0:
+                            time.sleep(10)
+                            continue
+                        if len(api_keys) > 1:
+                            ACTIVE_KEY_INDEX = (k_idx + 1) % len(api_keys)
+                            print(f"Alternating to {api_keys[ACTIVE_KEY_INDEX][0]} after busy spike...")
+                        break
+                    break
+    raise RuntimeError(f"All models and API keys temporarily unavailable: {last_err}")
 
-def update_living_proposal(api_key, state, scores, all_records):
-    """
-    Runs ONCE at the end of a burst (1 API call per burst) to produce a clean,
-    human-styled, easy-to-read UK English living proposal at:
-    gold_bundle/MAIN_THEORY_PROPOSAL.md
-    """
+def call_text_cascade(api_keys, system_prompt, user_prompt):
+    """Dual-key failover and alternation for the plain-English Living Proposal writer."""
+    global ACTIVE_KEY_INDEX
+    last_err = None
+    for model_id, think_lvl, max_toks in MODEL_CASCADE:
+        for k_idx in get_ordered_key_indices(len(api_keys)):
+            key_label, key_val = api_keys[k_idx]
+            client = genai.Client(api_key=key_val)
+            for attempt in range(2):
+                try:
+                    print(f"Updating living proposal via {model_id} [{key_label}, thinking={think_lvl}, attempt={attempt+1}]...")
+                    cfg = types.GenerateContentConfig(
+                        system_instruction=system_prompt,
+                        thinking_config=types.ThinkingConfig(thinking_level=think_lvl),
+                        max_output_tokens=min(max_toks, 16384),
+                    )
+                    resp = client.models.generate_content(
+                        model=model_id,
+                        contents=user_prompt,
+                        config=cfg,
+                    )
+                    if resp and resp.text:
+                        ACTIVE_KEY_INDEX = k_idx
+                        return resp.text, f"{model_id} ({think_lvl}, {key_label})"
+                except Exception as e:
+                    err_s = str(e)
+                    print(f"Proposal writer {model_id} on {key_label} returned: {err_s[:220]}")
+                    last_err = e
+                    if any(k in err_s for k in ("429", "RESOURCE_EXHAUSTED", "403", "401", "API_KEY_INVALID")):
+                        if len(api_keys) > 1:
+                            ACTIVE_KEY_INDEX = (k_idx + 1) % len(api_keys)
+                            print(f"Switching proposal writer to {api_keys[ACTIVE_KEY_INDEX][0]}...")
+                        break
+                    if any(k in err_s for k in ("503", "UNAVAILABLE")):
+                        if attempt == 0:
+                            time.sleep(10)
+                            continue
+                        if len(api_keys) > 1:
+                            ACTIVE_KEY_INDEX = (k_idx + 1) % len(api_keys)
+                        break
+                    break
+    raise RuntimeError(f"Proposal writer unavailable across all API keys: {last_err}")
+
+def update_living_proposal(api_keys, state, scores, all_records):
     summary_text = ""
     if os.path.exists(SUMMARY_PATH):
         with open(SUMMARY_PATH, "r", encoding="utf-8") as f:
@@ -502,7 +593,7 @@ State plainly what has not been proven yet (such as full cluster dynamics, gravi
 
 Remember: UK English, natural human tone, NO em-dashes, NO en-dashes, NO semicolons, minimal hyphens, and very sparse bold text.
 """
-    raw_md, model_used = call_text_cascade(api_key, PROPOSAL_STYLE_PROMPT, prompt)
+    raw_md, model_used = call_text_cascade(api_keys, PROPOSAL_STYLE_PROMPT, prompt)
     polished_md = clean_human_prose(raw_md)
     with open(PROPOSAL_PATH, "w", encoding="utf-8") as f:
         f.write(polished_md)
@@ -678,49 +769,6 @@ def build_python_digest(dfs):
         )
     return "\n\n".join(digest), total_rows
 
-def parse_json_safely(raw_text):
-    text = raw_text.strip()
-    if text.startswith("```"):
-        text = re.sub(r"^```(?:json)?\s*", "", text)
-        text = re.sub(r"\s*```$", "", text)
-    try:
-        return json.loads(text)
-    except Exception:
-        m = re.search(r"\{.*\}", text, flags=re.DOTALL)
-        if m:
-            return json.loads(m.group(0))
-        raise
-
-def call_model_cascade(api_key, user_prompt):
-    client = genai.Client(api_key=api_key)
-    last_err = None
-    for model_id, think_lvl, max_toks in MODEL_CASCADE:
-        for attempt in range(2):
-            try:
-                print(f"Calling {model_id} [thinking={think_lvl}, attempt={attempt+1}]...")
-                cfg = types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PHYSICS_PROMPT,
-                    thinking_config=types.ThinkingConfig(thinking_level=think_lvl),
-                    max_output_tokens=max_toks,
-                    response_mime_type="application/json",
-                )
-                resp = client.models.generate_content(
-                    model=model_id,
-                    contents=user_prompt,
-                    config=cfg,
-                )
-                if resp and resp.text:
-                    return parse_json_safely(resp.text), f"{model_id} ({think_lvl})"
-            except Exception as e:
-                err_s = str(e)
-                print(f"{model_id} returned: {err_s[:260]}")
-                last_err = e
-                if any(k in err_s for k in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED")):
-                    time.sleep(12 * (attempt + 1))
-                    continue
-                break
-    raise RuntimeError(f"All models temporarily unavailable: {last_err}")
-
 def ensure_summary_table_compatible():
     if not os.path.exists(SUMMARY_PATH):
         with open(SUMMARY_PATH, "w", encoding="utf-8") as f:
@@ -758,7 +806,7 @@ def append_master_summary(cycle_num, regime, cat_id, cat_name, model_used, rows,
     with open(SUMMARY_PATH, "a", encoding="utf-8") as f:
         f.write(f"| #{cycle_num} | `{regime}` | `{cat_id}` | {cat_name} | {rows} | `{model_used}` | **{verdict}** | {takeaway} |\n")
 
-def run_single_cycle(api_key, burst_index):
+def run_single_cycle(api_keys, burst_index):
     state = load_or_init_state()
     tested, max_cycle, all_records = load_history_meta()
 
@@ -847,7 +895,7 @@ Return ONLY valid JSON with these exact keys:
   "next_search_keyword": "fresh search query for {regime}"
 }}
 """
-    res_json, model_used = call_model_cascade(api_key, user_prompt)
+    res_json, model_used = call_model_cascade(api_keys, user_prompt)
 
     cand_params = {
         "g_dag_ms2": float(res_json.get("proposed_g_dag_ms2", state["g_dag_ms2"])),
@@ -925,16 +973,17 @@ Return ONLY valid JSON with these exact keys:
 
 def main():
     os.environ.pop("GOOGLE_API_KEY", None)
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        print("FATAL: GEMINI_API_KEY is empty in GitHub Secrets!")
+    api_keys = load_api_keys()
+    if not api_keys:
+        print("FATAL: Both GEMINI_API_KEY and GEMINI_API_KEY_2 are empty in GitHub Secrets!")
         sys.exit(1)
+    print(f"Loaded {len(api_keys)} Gemini API key(s): {', '.join(lbl for lbl, _ in api_keys)}")
 
     completed_in_burst = 0
     for i in range(CYCLES_PER_RUN):
-        print(f"\n================ V3.1 BURST CYCLE {i+1} OF {CYCLES_PER_RUN} ================")
+        print(f"\n================ V3.2 BURST CYCLE {i+1} OF {CYCLES_PER_RUN} ================")
         try:
-            cont = run_single_cycle(api_key, i)
+            cont = run_single_cycle(api_keys, i)
             if not cont:
                 break
             completed_in_burst += 1
@@ -946,14 +995,13 @@ def main():
         if i < CYCLES_PER_RUN - 1:
             time.sleep(12)
 
-    # Update the plain-English Living Theory Proposal ONCE at the end of the burst, then re-zip Gold Pack
     if completed_in_burst > 0:
         try:
             time.sleep(12)
             state = load_or_init_state()
             _, _, all_records = load_history_meta()
             scores = compute_saved_benchmarks(state)
-            update_living_proposal(api_key, state, scores, all_records)
+            update_living_proposal(api_keys, state, scores, all_records)
             rebuild_gold_bundle(state, scores, all_records)
         except Exception as e:
             print(f"Living proposal update skipped this burst (all data & reports still saved): {e}")
