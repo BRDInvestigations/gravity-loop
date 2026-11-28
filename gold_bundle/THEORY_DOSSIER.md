@@ -1,6 +1,6 @@
 # Screened 3D Cored-Sphere Echo — Living Theory & Relativistic Dossier
 
-*Auto-compiled UTC: `2026-11-28 16:51` | Version: `v6.1_TextbookEngine_5Pillar_ODE_Abel_Echo`*
+*Auto-compiled UTC: `2026-11-28 17:27` | Version: `v6.1_TextbookEngine_5Pillar_ODE_Abel_Echo`*
 
 ## 1. Active Galactic & Cluster Force Law (Zero Dark Matter, Zero Per-Object Tuning)
 $$V_{\text{tot}}^2(R) = V_{\text{bar}}^2(R) + \sqrt{G M_{\text{atoms}} g_\dagger}\left[1 - \frac{R_c}{R}\arctan\left(\frac{R}{R_c}\right)\right]f_{\text{macro}}(R)\exp\left(-\frac{g_{\text{bar}}}{g_{\text{screen}}}\right)$$
@@ -34,3 +34,7 @@ $$V_{\text{tot}}^2(R) = V_{\text{bar}}^2(R) + \sqrt{G M_{\text{atoms}} g_\dagger
 - **little_things_rmse**: `14.96`
 - **slacs_lenses_n**: `70`
 - **slacs_abel_dex_rmse**: `0.2`
+- **clusters_xray_n**: `306`
+- **clusters_obs_pred_median**: `1.751`
+- **clusters_xray_dex_rmse**: `0.252`
+- **clusters_gate_pass**: `False`

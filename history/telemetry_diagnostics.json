@@ -1,30 +1,15 @@
 {
-  "timestamp_utc": "2026-11-28T16:50:46.780710+00:00",
+  "timestamp_utc": "2026-11-28T17:26:13.948766+00:00",
   "cycles_attempted": 3,
   "cycles_succeeded": 3,
-  "503_spikes": 0,
+  "503_spikes": 1,
   "429_switches": 1,
   "json_latex_repairs": 0,
-  "mirror_failures": [
-    "vizier.idia.ac.za",
-    "vizier.idia.ac.za",
-    "vizier.idia.ac.za"
-  ],
+  "mirror_failures": [],
   "prefilter_skips": [
-    "J/A+A/651/A84:No kinematic/HI velocity columns detected",
-    "J/A+A/697/A98:No kinematic/HI velocity columns detected",
-    "J/A+A/672/A55:Too few rows (2)",
-    "J/A+A/675/A37:Too few rows (1)",
-    "J/AJ/112/2471:No kinematic/HI velocity columns detected",
-    "J/ApJ/797/138:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/806/268:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJS/282/18:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "VII/4A:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/A+A/562/A86:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/A+A/562/A86/macs1206:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJS/219/18:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/MNRAS/404/325:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/819/114:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns"
+    "J/MNRAS/490/3341:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
+    "J/A+A/698/A41:No kinematic/HI velocity columns detected",
+    "J/A+A/711/A85:Too few rows (1)"
   ],
   "exceptions": []
 }

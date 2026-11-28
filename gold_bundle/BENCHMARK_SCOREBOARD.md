@@ -1,6 +1,6 @@
 # Live 5-Pillar Self-Rectifying Model Scoreboard
 
-*Last Updated (UTC): `2026-11-28 16:50` | Version: `v6.1_TextbookEngine_5Pillar_ODE_Abel_Echo`*
+*Last Updated (UTC): `2026-11-28 17:26` | Version: `v6.1_TextbookEngine_5Pillar_ODE_Abel_Echo`*
 
 ## Active Universal Constants (Zero Per-Object Tuning)
 | Parameter | Current Value | Role |
@@ -25,6 +25,10 @@
 - **little_things_rmse**: `14.96`
 - **slacs_lenses_n**: `70`
 - **slacs_abel_dex_rmse**: `0.2`
+- **clusters_xray_n**: `306`
+- **clusters_obs_pred_median**: `1.751`
+- **clusters_xray_dex_rmse**: `0.252`
+- **clusters_gate_pass**: `False`
 
 ## Accepted Self-Rectifications
 - Baseline SPARC 175 LTG 5-fold CV (22.29 km/s RMSE)

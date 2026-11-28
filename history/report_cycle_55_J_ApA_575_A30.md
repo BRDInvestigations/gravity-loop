@@ -1,0 +1,11 @@
+# Loop Cycle #55 [GALAXY_CLUSTER]: Auto_HIFLUGCS_XMM/Chandra_cross-calibration_(Schellen (`J/A+A/575/A30`)
+*Source: `vizier.cfa.harvard.edu` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `63` | Benchmark Gate: `PASS [Saturn=67138x, CMB_R32=1.496, AWES=95.16%, LT=14.96km/s, SLACS_Abel=0.2dex, Clusters=0.252dex]`*
+
+## 1. Sources / Columns Identified
+Cluster, RAJ2000, DEJ2000, z, NH, r.cc, ObsIDC, n_ObsIDC, ObsIDX, tACIS, tPN, kT.C, kT.M1, kT.M2, kT.PN, kT.EP, S/bg, SimbadName (63 HIFLUGCS clusters; X-ray temperature cross-calibration and cool-core radii only, lacking M_gas, M_star, and M_500 mass profiles)
+
+## 2. Multi-Regime & Relativistic Assessment
+Table J/A+A/575/A30/clusters provides Chandra and XMM-Newton X-ray temperature cross-calibration data for 63 HIFLUGCS clusters (z = 0.0037 to 0.2153, median 0.0460) and cool-core radii r.cc for 35 systems (median 89.22 kpc), but contains no baryonic gas mass, stellar mass, or hydrostatic total mass columns required to evaluate the screened 3D cored-sphere echo equation. Notably, median Chandra temperature kT.C = 4.930 keV exceeds combined XMM-Newton kT.EP = 4.130 keV by ~19%, demonstrating an instrumental calibration bias that directly impacts inferred hydrostatic cluster masses. Across the 5 live Python gates, the baseline framework satisfies GW170817 c_T = c, Solar System Cassini and 2026 DE440 Q_2 screening (saturn_ratio = 67137.7 >> 100), AWES 289 spirals (95.16% pass, 5.54 km/s overshoot RMSE), LITTLE THINGS 15 dwarfs (14.96 km/s RMSE), SLACS 70 strong lenses via 2D cylindrical Abel projection with PPN gamma = 1 (0.20 dex RMSE), and CMB linear perturbation ODEs with kappa_cmb_dust = 5.364 (R_12 = 1.701, R_32 = 1.496 > 1.05). However, the 306-cluster X-ray benchmark fails at cluster_scale_boost = 1.0 (obs/pred median = 1.751, 0.252 dex RMSE).
+
+## 3. Single Refinement & Verdict (`CATALOG_METADATA_ONLY`)
+Hold all baseline parameters unchanged against this metadata and temperature-only cross-calibration table to prevent blind overfitting; defer testing cluster_scale_boost > 1.0 (for R > R_macro_kpc = 200 kpc) until a catalogue with explicit M_gas, M_star, and M_500 mass profiles is ingested, while accounting for the ~19% Chandra-XMM temperature systematic.
