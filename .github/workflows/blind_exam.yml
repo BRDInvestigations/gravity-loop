@@ -1,0 +1,38 @@
+name: Run Sealed Blind Prediction Exam
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  blind-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install astronomy and AI packages
+        run: python -m pip install --upgrade pip numpy pandas scipy requests astropy astroquery "google-genai>=1.0.0"
+
+      - name: Run Sealed Two-Phase Blind Validator
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+        run: python -u blind_validator.py
+
+      - name: Save Blind Validation Pack back to GitHub
+        run: |
+          git config user.name "Gravity Blind Validator"
+          git config user.email "actions@github.com"
+          git add gold_bundle/
+          git diff --staged --quiet || git commit -m "Complete sealed two-phase blind validation exam"
+          git pull --rebase origin main
+          git push
