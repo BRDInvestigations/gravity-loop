@@ -787,11 +787,18 @@ def has_usable_physics_columns(dfs, regime, cat_name=""):
         return True, "OK"
 
     if regime == "GALAXY_CLUSTER":
-        ok = has_col(
-            {"mgas", "m500", "m200", "mhyd", "mvir", "mtot", "fgas", "tx", "kt", "vdisp", "sigmav", "r500", "r200", "m_gas", "m_500"},
-            ("mgas", "m500", "m200", "mhyd", "mvir", "fgas", "r500", "r200", "vdisp")
+        has_baryon = has_col(
+            {"mgas", "m_gas", "mg500", "fgas", "f_gas", "ne", "nh", "rhogas", "mbar", "mstar"},
+            ("mgas", "m_gas", "mg500", "fgas", "f_gas", "rhogas", "mbar")
         )
-        return ok, "No cluster M_gas/M_500/T_X/dispersion columns detected"
+        has_tot = has_col(
+            {"m500", "m200", "mhyd", "mvir", "mtot", "mlens", "m_500", "r500", "r200", "kt", "tx", "vdisp", "sigmav"},
+            ("m500", "m200", "mhyd", "mvir", "mtot", "r500", "r200", "vdisp")
+        )
+        if not (has_baryon and has_tot):
+            return False, "Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns"
+        return True, "OK"
+
 
     return True, "OK"
 
@@ -1522,12 +1529,17 @@ def main():
     save_telemetry()
     if completed_in_burst > 0:
         try:
-            time.sleep(12)
             state = load_or_init_state()
             _, _, all_records = load_history_meta()
             scores = compute_saved_benchmarks(state)
-            update_living_proposal(api_keys, state, scores, all_records)
+            recent_verdicts = [str(r.get("verdict", "")) for r in all_records[-completed_in_burst:]]
+            if any(v and v != "CATALOG_METADATA_ONLY" for v in recent_verdicts):
+                time.sleep(12)
+                update_living_proposal(api_keys, state, scores, all_records)
+            else:
+                print("All cycles in burst were CATALOG_METADATA_ONLY; skipping proposal rewrite to save API quota.")
             rebuild_gold_bundle(state, scores, all_records)
+
         except Exception as e:
             RUN_TELEMETRY["exceptions"].append(traceback.format_exc()[-800:])
             save_telemetry()
