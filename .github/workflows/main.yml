@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       cycles_per_run:
-        description: 'Number of discovery cycles to run in this burst (default 5)'
+        description: 'Number of discovery cycles to run in this burst (default 4)'
         required: false
-        default: '5'
+        default: '4'
 
 permissions:
   contents: write
@@ -32,15 +32,16 @@ jobs:
       - name: Crawl next dataset and test 3D Sphere Equation
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          CYCLES_PER_RUN: ${{ github.event.inputs.cycles_per_run || '5' }}
+          CYCLES_PER_RUN: ${{ github.event.inputs.cycles_per_run || '4' }}
         run: python -u auto_loop.py
 
       - name: Save downloaded data and report back to folder
         if: always()
         run: |
+          mkdir -p data history gold_bundle
           git config user.name "Gravity Loop Bot"
           git config user.email "actions@github.com"
-          git add data/ history/ gold_bundle/         
+          git add data/ history/ gold_bundle/
           git diff --staged --quiet || git commit -m "Auto-run gravity loop update"
           git pull --rebase origin main
           git push
