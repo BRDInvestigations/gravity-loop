@@ -2,17 +2,17 @@ name: Automated Gravity Discovery Loop
 
 on:
   schedule:
-    - cron: '15 */3 * * *'
+    - cron: '47 */6 * * *'
   workflow_dispatch:
     inputs:
       cycles_per_run:
-        description: 'Discovery cycles per burst (default 3 + 1 proposal + 1 Architect = 5 calls)'
+        description: 'Discovery cycles per burst (default 3)'
         required: false
         default: '3'
       architect_mode:
-        description: 'Hydrogen-HIGH Architect: every_burst, force_upgrade, errors_only, or off'
+        description: 'Hydrogen-HIGH Architect: smart (cheapest), every_burst, force_upgrade, errors_only, or off'
         required: false
-        default: 'every_burst'
+        default: 'smart'
 
 permissions:
   contents: write
@@ -110,7 +110,7 @@ jobs:
         env:
           LOOP_EXIT_CODE: ${{ steps.primary_loop.outputs.loop_exit || '0' }}
           AUTO_REVERTED: ${{ steps.primary_loop.outputs.auto_reverted || '0' }}
-          ARCHITECT_MODE: ${{ github.event.inputs.architect_mode || 'every_burst' }}
+          ARCHITECT_MODE: ${{ github.event.inputs.architect_mode || 'smart' }}
         run: |
           python -u - << 'PYEOF'
           import os, sys, ast, re, json, glob, time, shutil, zipfile, py_compile, subprocess
@@ -124,7 +124,7 @@ jobs:
 
           LOOP_EXIT = int(os.environ.get("LOOP_EXIT_CODE", "0"))
           REVERTED_FLAG = os.environ.get("AUTO_REVERTED", "0") == "1"
-          ARCH_MODE = os.environ.get("ARCHITECT_MODE", "every_burst").strip().lower()
+          ARCH_MODE = os.environ.get("ARCHITECT_MODE", "smart").strip().lower()
           PAID_TIER = os.environ.get("PAID_TIER", "0").strip()
           CODE_LOG_PATH = "gold_bundle/CODE_EVOLUTION_LOG.md"
           GOLD_ZIP_PATH = "gold_bundle/LATEST_GOLD_PACK.zip"
@@ -146,6 +146,18 @@ jobs:
           if ARCH_MODE == "errors_only" and not has_error:
               print("Textbook Architect in 'errors_only' mode and run was clean. Standing by.")
               sys.exit(0)
+
+          if ARCH_MODE == "smart" and not has_error:
+              accept_found = ("ACCEPT_CANDIDATE" in run_log)
+              periodic_due = False
+              if os.path.exists("history/loop_history.jsonl"):
+                  with open("history/loop_history.jsonl", "r", encoding="utf-8", errors="replace") as hf:
+                      completed_cycs = [ln for ln in hf if '"verdict":' in ln]
+                  if len(completed_cycs) > 0 and (len(completed_cycs) % 12 < 3):
+                      periodic_due = True
+              if not (accept_found or periodic_due):
+                  print("Smart Architect: Clean run with no crashes or parameter shifts; skipping LLM call (0p spent).")
+                  sys.exit(0)
 
           print(f"=== ACTIVATING HYDROGEN-HIGH TEXTBOOK ARCHITECT (mode={ARCH_MODE}, exit={LOOP_EXIT}, reverted={REVERTED_FLAG}) ===")
 
@@ -219,7 +231,7 @@ jobs:
 
           arch_res = None
           used_model = None
-          ordered_keys = list(reversed(keys)) if len(keys) > 1 else keys
+          ordered_keys = keys
           for model_id, think_lvl in ARCHITECT_MODELS:
               for key_label, key_val in ordered_keys:
                   client = genai.Client(api_key=key_val)
@@ -354,7 +366,7 @@ jobs:
                   log_and_rezip("CANDIDATE_BLOCKED_BY_SCANNER", msg)
                   print("Blocked unsafe candidate; verified auto_loop.py kept intact.")
           else:
-              log_and_rezip("ROADMAP_LOGGED_CODE_HELD", "Current v6.0 solvers verified optimal; textbook-readiness audit logged.")
+              log_and_rezip("ROADMAP_LOGGED_CODE_HELD", "Current v6.1+ solvers verified optimal; textbook-readiness audit logged.")
               print("Textbook Architect logged roadmap insight without modifying working code.")
           PYEOF
 
@@ -365,6 +377,6 @@ jobs:
           git config user.name "Gravity Loop Bot"
           git config user.email "actions@github.com"
           git add auto_loop.py data/ history/ gold_bundle/
-          git diff --staged --quiet || git commit -m "Auto-run v6.0 textbook engine & Hydrogen-HIGH architect update"
+          git diff --staged --quiet || git commit -m "Auto-run v6.1+ textbook engine & smart Hydrogen-HIGH architect"
           git pull --rebase origin main
           git push
