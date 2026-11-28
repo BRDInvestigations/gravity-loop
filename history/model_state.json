@@ -92,7 +92,13 @@
     "CLASH cluster lensing",
     "CLASH cluster profiles",
     "extended HI rotation curves spiral galaxies mass decomposition",
-    "GHASP rotation"
+    "GHASP rotation",
+    "galaxy cluster X-ray gas mass Mgas M500 hydrostatic",
+    "galaxy cluster X-ray gas mass Mgas M500 hydrostatic temperature",
+    "MCXC cluster M500",
+    "hydrostatic mass M500 cluster",
+    "galaxy cluster X-ray mass velocity dispersion",
+    "galaxy cluster weak lensing hydrostatic mass"
   ],
   "mirror_health": {
     "vizier.cfa.harvard.edu": 30,
@@ -188,7 +194,8 @@
       "strong lensing Einstein radius",
       "BELLS GALLERY lens",
       "SL2S galaxy lens",
-      "SL2S stellar mass lensing"
+      "SL2S stellar mass lensing",
+      "SL2S lens kinematics"
     ],
     "GALAXY_CLUSTER": [
       "galaxy cluster X-ray mass velocity dispersion",
@@ -245,7 +252,9 @@
       "VizieR CLASH gas mass",
       "CLASH X-ray gas profiles",
       "AeST cluster lensing",
-      "CLASH cluster gas profiles"
+      "CLASH cluster gas profiles",
+      "SLICE JWST cluster lensing",
+      "AeST weak lensing"
     ]
   },
   "search_keywords_queue": [

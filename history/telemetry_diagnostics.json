@@ -1,5 +1,5 @@
 {
-  "timestamp_utc": "2026-11-28T19:19:30.426628+00:00",
+  "timestamp_utc": "2026-11-28T19:23:46.041708+00:00",
   "cycles_attempted": 3,
   "cycles_succeeded": 3,
   "503_spikes": 0,
@@ -7,17 +7,16 @@
   "json_latex_repairs": 0,
   "mirror_failures": [],
   "prefilter_skips": [
-    "VII/213:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
-    "VII/251:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
-    "J/ApJ/365/66:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
-    "VII/256:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
-    "J/ApJ/306/30:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
-    "J/ApJS/172/561:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
-    "J/AJ/142/103:No kinematic/HI velocity columns detected",
-    "J/A+A/679/A60:No kinematic/HI velocity columns detected",
-    "J/ApJ/894/75:No kinematic/HI velocity columns detected",
-    "J/ApJ/691/1387:No kinematic/HI velocity columns detected",
-    "J/ApJ/808/136:No kinematic/HI velocity columns detected"
+    "J/ApJ/314/493:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
+    "J/ApJ/317/102:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
+    "J/ApJ/416/36:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
+    "J/ApJS/216/27:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
+    "J/A+A/636/A15:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
+    "J/ApJS/227/3:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
+    "J/ApJ/348/557:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
+    "J/A+A/661/A92:Too few rows (4)",
+    "J/ApJ/425/418:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns",
+    "J/ApJS/240/33:Missing matched cluster baryonic gas (M_gas/f_gas/n_e) + total mass/kT columns"
   ],
   "exceptions": []
 }

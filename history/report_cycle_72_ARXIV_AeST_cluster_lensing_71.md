@@ -1,0 +1,11 @@
+# Loop Cycle #72 [RELATIVITY_ARXIV]: Relativity_AeST_cluster_lensing (`ARXIV/AeST_cluster_lensing_71`)
+*Source: `export.arxiv.org` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `6` | Benchmark Gate: `PASS [Saturn=67138x, CMB_R32=1.496, AWES=94.46%, LT=14.96km/s, SLACS_Abel=0.195dex, Clusters=0.06dex]`*
+
+## 1. Sources / Columns Identified
+arXiv metadata and abstracts across six lensing papers: Vera C. Rubin Observatory forecasts (2406.08919v3), LSST static lens strategy (1902.05141v1), cluster-lensing Python NFW miscentering tool (1605.05700v1), SLICE JWST 14 clusters at z~0.25-1.06 and M500~2-12e14 Msun with enclosed masses within 200 and 500 kpc (2503.17498v2), cluster weak-lensing covariance matrices (1907.06611v2), and HSC Y1 64 secure weak-lensing clusters (2004.00170v2); no raw baryonic gas plus stellar mass profile tables are present in this digest.
+
+## 2. Multi-Regime & Relativistic Assessment
+None of the six arXiv abstracts provide tabulated baryonic profiles or relativistic perturbation parameters to justify modifying our passing v6.3 baseline. All six live Python gates remain strictly satisfied: (1) Saturn Cassini and 2026 DE440 Q2 safety holds with saturn_ratio = 67137.7 >> 100 and |Q_2| << 1.6e-27 s^-2; (2) AWES 289 spirals achieve 94.46% pass (5.66 km/s overshoot RMSE); (3) LITTLE THINGS 15 dwarfs achieve 14.96 km/s RMSE; (4) SLACS 70 strong lenses under exact 2D cylindrical Abel projection (Phi = Psi, PPN gamma = 1) achieve 0.195 dex RMSE; (5) conformal-Newtonian CMB ODE integration with K_2*(Q - Q_0)^2 dust mode (kappa_cmb_dust = 5.364) yields R_12 = 1.701 and R_32 = 1.496 > 1.05; and (6) 306 X-ray/Planck clusters yield median obs/pred = 1.008 (0.06 dex overall; 186 Liu+ train 0.069 dex; 120 Planck-ESZ holdout 0.04 dex). Exact tensor speed c_T = c satisfies GW170817 (|c_T/c - 1| < 1e-15). Notably, SLICE JWST enclosed masses at 200 and 500 kpc span our R_macro_kpc = 180.0 kpc transition scale and offer a strong future out-of-sample test once X-ray gas tables are paired.
+
+## 3. Single Refinement & Verdict (`HOLD_BASELINE`)
+Hold all baseline parameters unchanged and queue retrieval of SLICE JWST or CLASH/X-COP tabulated gas and stellar profiles to test the R_macro_kpc = 180.0 kpc macro-boost transition under 2D Abel projection without per-object tuning.
