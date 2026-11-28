@@ -1,0 +1,30 @@
+# Screened 3D Cored-Sphere Echo — Living Theory & Relativistic Dossier
+
+*Auto-compiled UTC: `2026-11-28 03:51` | Version: `v1.0_Screened_3D_Cored_Sphere_Echo`*
+
+## 1. Active Galactic & Cluster Force Law (Zero Dark Matter, Zero Per-Object Tuning)
+$$V_{\text{tot}}^2(R) = V_{\text{bar}}^2(R) + \sqrt{G M_{\text{atoms}} g_\dagger}\left[1 - \frac{R_c}{R}\arctan\left(\frac{R}{R_c}\right)\right]f_{\text{macro}}(R)\exp\left(-\frac{g_{\text{bar}}}{g_{\text{screen}}}\right)$$
+
+- `g_dag_ms2` = `1.28825e-10` m/s²
+- `g_screen_ms2` = `9.6250e-10` m/s²
+- `kappa` = `0.5492`, `beta` = `-0.0366`
+- `y_disk_spiral` = `0.435`, `y_etg_spheroid` = `0.854`
+- `cluster_scale_boost` = `1.0` (transition `R_macro_kpc` = `200.0` kpc)
+
+## 2. Working Covariant Relativistic Action Candidate
+> S = int d^4x sqrt(-g) [ R/(16*pi*G) + (1/(16*pi*G)) * F(Q, Y) * exp(-|grad Phi|/g_screen) + lambda*(A_mu A^mu + 1) + L_matter ] — baseline screened scalar-vector (AeST-like) ansatz satisfying c_T = c (GW170817), PPN gamma = 1 (lensing), and exponential Solar System screening.
+
+### Relativistic & Cosmological Constraint Status
+- **gw170817_ct_equals_c**: `True`
+- **cassini_de440_q2_safe**: `True`
+- **ppn_gamma_unity_lensing**: `True`
+- **cmb_acoustic_roadmap**: `Dust-like vector/scalar mode K(Q) in progress`
+
+## 3. Live Cross-Survey Python Verification
+- **saturn_ratio**: `67137.7`
+- **saturn_safe**: `True`
+- **awes_n**: `289`
+- **awes_pass_pct**: `95.16`
+- **awes_overshoot_rmse**: `5.54`
+- **little_things_n**: `15`
+- **little_things_rmse**: `14.96`

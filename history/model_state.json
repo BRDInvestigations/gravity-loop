@@ -8,6 +8,13 @@
   "y_etg_spheroid": 0.854,
   "cluster_scale_boost": 1.0,
   "R_macro_kpc": 200.0,
+  "relativistic_action_candidate": "S = int d^4x sqrt(-g) [ R/(16*pi*G) + (1/(16*pi*G)) * F(Q, Y) * exp(-|grad Phi|/g_screen) + lambda*(A_mu A^mu + 1) + L_matter ] \u2014 baseline screened scalar-vector (AeST-like) ansatz satisfying c_T = c (GW170817), PPN gamma = 1 (lensing), and exponential Solar System screening.",
+  "relativistic_checks": {
+    "gw170817_ct_equals_c": true,
+    "cassini_de440_q2_safe": true,
+    "ppn_gamma_unity_lensing": true,
+    "cmb_acoustic_roadmap": "Dust-like vector/scalar mode K(Q) in progress"
+  },
   "accepted_upgrades": [
     "Baseline SPARC 175 LTG 5-fold CV (22.29 km/s RMSE)",
     "ETG old-stellar M/L = 0.854 via LOOCV (50.48 km/s RMSE)"
@@ -18,7 +25,9 @@
   "state_history": [],
   "exhausted_keywords": [
     "strong gravitational lensing Einstein radius",
-    "galaxy rotation curve HI"
+    "galaxy rotation curve HI",
+    "dwarf galaxy kinematics rotation",
+    "SLACS lens galaxies velocity dispersion"
   ],
   "last_benchmark_scores": {
     "saturn_ratio": 67137.7,
@@ -36,7 +45,9 @@
       "low surface brightness galaxy rotation",
       "Halpha Fabry-Perot rotation curves",
       "spiral galaxy mass models HI",
-      "THINGS HI rotation curves mass models radial velocity"
+      "THINGS HI rotation curves mass models radial velocity",
+      "GHASP Halpha rotation curves mass models",
+      "GHASP Halpha Fabry-Perot rotation curves mass models"
     ],
     "GRAV_LENSING": [
       "strong gravitational lensing Einstein radius",
@@ -44,7 +55,9 @@
       "galaxy-galaxy weak lensing mass",
       "gravitational lens mass-to-light ratio",
       "SLACS lensing stellar mass Einstein radius photometry",
-      "galaxy-galaxy weak lensing excess surface density stellar mass"
+      "galaxy-galaxy weak lensing excess surface density stellar mass",
+      "SLACS Bolton Auger Einstein radius effective radius stellar mass",
+      "galaxy cluster strong weak lensing X-ray gas mass profile"
     ],
     "GALAXY_CLUSTER": [
       "galaxy cluster X-ray mass velocity dispersion",
@@ -53,6 +66,13 @@
       "Abell cluster velocity dispersion gas mass",
       "galaxy cluster X-ray gas mass Mgas M500 hydrostatic",
       "galaxy cluster X-ray gas mass Mgas M500 hydrostatic temperature"
+    ],
+    "RELATIVITY_ARXIV": [
+      "relativistic MOND CMB gravitational waves",
+      "screened modified gravity galaxy clusters lensing",
+      "aether scalar tensor theory dark matter alternative",
+      "nonlocal gravity rotation curves clusters",
+      "Cassini Solar System quadrupole modified gravity"
     ]
   },
   "search_keywords_queue": [

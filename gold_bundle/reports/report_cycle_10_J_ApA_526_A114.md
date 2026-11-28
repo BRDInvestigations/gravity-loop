@@ -1,0 +1,15 @@
+# Loop Cycle #10: Auto_Kinematic_profiles_of_Virgo_early-type_galaxies_ (`J/A+A/526/A114`)
+*Mirror: `vizier.cfa.harvard.edu` | Model: `gemini-4-hydrogen (HIGH)` | Rows: `810` | Saturn Safe: `True`*
+
+## 1. Columns & Units Identified
+Table 2 (22 galaxies metadata): Name, MType, Group, Run, texp [s], PA [deg], E(B-V) [mag], RAJ2000, DEJ2000; Table 3 (788 radial slit points): RVel [arcsec], Vel [km/s], e_Vel [km/s], Rsigma [arcsec], sigma [km/s], e_sigma [km/s]. Crucially, baryonic mass, distance, luminosity/magnitude, effective radius, inclination, and HI gas columns are all absent.
+
+## 2. Quantitative Physics Assessment
+Catalogue J/A+A/526/A114 provides long-slit stellar kinematic profiles (788 velocity measurements across 22 dwarf early-type galaxies, predominantly Virgo Cluster dE/dE(di) systems plus M32 and three field dEs, with 462 velocity-dispersion measurements). However, it cannot be used to test or refine our Screened 3D Cored-Sphere Echo Equation because Table 2 contains only observing metadata (exposure time, slit position angle, Galactic reddening, coordinates) and lacks distances, photometric magnitudes/luminosities, effective radii R_e, inclinations, and HI gas masses needed to construct V_bar(R), M_atoms, and the core scale R_c.
+
+Even at an order-of-magnitude level, Table 3 demonstrates that these systems are pressure-supported rather than rotationally supported: the stellar line-of-sight velocities have a mean of 0.43 km/s and standard deviation of 17.83 km/s (IQR -7.13 to +7.93 km/s; median error 4.70 km/s), whereas the stellar velocity dispersion has a mean of 43.60 km/s and standard deviation of 12.68 km/s (median 41.80 km/s, max 97.00 km/s). For a representative Virgo dE at D ~ 16.5 Mpc (1 arcsec ~ 80 pc), a typical angular radius of ~15 arcsec corresponds to R ~ 1.2 kpc, where an isotropic Jeans circular velocity estimate V_circ ~ sqrt(V_rot^2 + 3*sigma^2) ~ 72 km/s implies a total centripetal acceleration g_obs ~ V_circ^2 / R ~ 1.4e-10 m/s^2, comparable to g_dag = 1.28825e-10 m/s^2 and nearly an order of magnitude below g_screen = 9.625e-10 m/s^2. Without per-galaxy distances, surface-brightness profiles, and asymmetric-drift or Jeans modelling alongside baryonic mass profiles (using y_etg_spheroid = 0.854), any residual calculation would require inventing unmeasured baryonic parameters, violating our anti-overfitting rules.
+
+We therefore retain the frozen baseline parameters (g_dag_ms2 = 1.28825e-10, g_screen_ms2 = 9.625e-10, kappa = 0.5492, beta = -0.0366, y_disk_spiral = 0.435, y_etg_spheroid = 0.854). The Solar System Cassini Safety Lock remains firmly satisfied at Saturn's orbit (9.58 AU, g_Sun = 6.462e-5 m/s^2), where g_Sun / g_screen = 67,138 >> 100 and the echo suppression factor exp(-g_Sun / g_screen) is effectively zero (<< 1e-13 m/s^2).
+
+## 3. Single Refinement & Verdict (`HOLD_BASELINE`)
+Hold baseline: no refinement is justified because J/A+A/526/A114 lacks distances, photometry, stellar/HI masses, and inclination data required to compute V_bar(R) and test the Screened 3D Cored-Sphere Echo Equation.
