@@ -1,0 +1,11 @@
+# Loop Cycle #47 [GALAXY_CLUSTER]: Auto_Chemical_evolution_of_galaxy_clusters_(Liu+,_202 (`J/A+A/637/A58`)
+*Source: `vizier.cfa.harvard.edu` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `186` | Benchmark Gate: `PASS [Saturn=67138x, CMB_R32=1.496, AWES=95.16%, LT=14.96km/s, SLACS_Abel=0.2dex]`*
+
+## 1. Sources / Columns Identified
+Name, RAJ2000, DEJ2000, zX, e_zX, kT, e_kT, M500, e_M500, Mgas, e_Mgas, Zew, e_Zew, Zmw1, e_Zmw1, Zmw2, e_Zmw2, SimbadName (186 X-ray galaxy clusters from Liu et al. 2020, J/A+A/637/A58/tablea1).
+
+## 2. Multi-Regime & Relativistic Assessment
+Across the 186 clusters in J/A+A/637/A58/tablea1 (zX = 0.041 to 1.082, mean kT = 7.19 keV), mean M500 = 6.538e14 M_sun (median 6.190e14 M_sun) and mean Mgas = 0.905e14 M_sun (median 0.845e14 M_sun), yielding a mean gas fraction Mgas/M500 = 0.1384. For a median cluster with M_atoms ~ 0.97e14 M_sun (including ~15% BCG and intra-cluster stellar mass) at R500 ~ 1.2 Mpc, g_bar ~ 9.4e-12 m/s^2 gives g_bar/g_screen ~ 0.0098 (unscreened, exp(-g_bar/g_screen) ~ 0.990) and sqrt(G*M_atoms*g_dag) ~ (1134 km/s)^2, predicting M_eff(R500) ~ 4.5e14 M_sun against the catalogue median M500 = 6.19e14 M_sun (~27% deficit) under cluster_scale_boost = 1.0. Crucially, the catalogue lacks stellar masses, R500 radii, and resolved radial density profiles, preventing an unconfounded out-of-sample fit of cluster_scale_boost or R_macro_kpc. Simultaneously, all five live Python gates remain satisfied: GW170817 exact c_T = c; Saturn Cassini and 2026 DE440 Q2 safety at saturn_ratio = 67137.7; AWES 289 spirals at 95.16% pass (5.54 km/s overshoot RMSE); LITTLE THINGS 15 dwarfs at 14.96 km/s RMSE; SLACS 70 2D Abel-projected strong lenses (Phi = Psi, PPN gamma = 1) at 0.20 dex RMSE; and CMB conformal-Newtonian ODE acoustic peaks R_12 = 1.701 and R_32 = 1.496 (> 1.05) with kappa_cmb_dust = 5.364.
+
+## 3. Single Refinement & Verdict (`HOLD_BASELINE`)
+Hold all five universal baseline parameters unchanged and refrain from tuning cluster_scale_boost or R_macro_kpc on integrated X-ray M500 scaling masses alone; require resolved multi-radial gas, stellar, and weak/strong lensing profiles before testing any non-unity cluster_scale_boost across the 5-pillar Python suite.

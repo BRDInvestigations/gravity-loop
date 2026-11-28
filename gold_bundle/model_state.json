@@ -35,15 +35,16 @@
     "THINGS HI rotation curves mass models radial velocity",
     "GHASP Halpha rotation curves mass models",
     "GHASP Halpha Fabry-Perot rotation curves mass models",
-    "DiskMass Survey Halpha HI rotation curves baryonic mass models"
+    "DiskMass Survey Halpha HI rotation curves baryonic mass models",
+    "galaxy-galaxy weak lensing mass"
   ],
   "mirror_health": {
     "vizier.cfa.harvard.edu": 30,
     "vizier.nao.ac.jp": -30,
     "vizier.china-vo.org": -30,
-    "vizier.idia.ac.za": -2,
+    "vizier.idia.ac.za": 4,
     "vizier.iucaa.ernet.in": -30,
-    "vizier.u-strasbg.fr": -6
+    "vizier.u-strasbg.fr": 0
   },
   "last_benchmark_scores": {
     "saturn_ratio": 67137.7,
@@ -137,7 +138,9 @@
       "HIFLUGCS cluster gas mass",
       "Eckert X-COP gas profile",
       "X-COP cluster profiles",
-      "X-COP gas profiles"
+      "X-COP gas profiles",
+      "CLASH cluster lensing",
+      "CLASH cluster profiles"
     ],
     "RELATIVITY_ARXIV": [
       "relativistic MOND CMB gravitational waves",
@@ -154,7 +157,8 @@
       "aether scalar tensor lensing clusters",
       "screened modified gravity galaxy clusters",
       "X-COP hydrostatic mass",
-      "CLASH cluster gas lensing"
+      "CLASH cluster gas lensing",
+      "CLASH cluster profiles"
     ]
   },
   "search_keywords_queue": [
