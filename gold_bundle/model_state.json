@@ -47,7 +47,9 @@
       "spiral galaxy mass models HI",
       "THINGS HI rotation curves mass models radial velocity",
       "GHASP Halpha rotation curves mass models",
-      "GHASP Halpha Fabry-Perot rotation curves mass models"
+      "GHASP Halpha Fabry-Perot rotation curves mass models",
+      "DiskMass Survey Halpha HI rotation curves baryonic mass models",
+      "giant low surface brightness galaxy HI rotation curve baryonic mass model"
     ],
     "GRAV_LENSING": [
       "strong gravitational lensing Einstein radius",
@@ -57,7 +59,9 @@
       "SLACS lensing stellar mass Einstein radius photometry",
       "galaxy-galaxy weak lensing excess surface density stellar mass",
       "SLACS Bolton Auger Einstein radius effective radius stellar mass",
-      "galaxy cluster strong weak lensing X-ray gas mass profile"
+      "galaxy cluster strong weak lensing X-ray gas mass profile",
+      "CLASH galaxy clusters weak strong lensing gas mass",
+      "LoCuSS galaxy clusters weak lensing X-ray gas mass stellar mass"
     ],
     "GALAXY_CLUSTER": [
       "galaxy cluster X-ray mass velocity dispersion",
