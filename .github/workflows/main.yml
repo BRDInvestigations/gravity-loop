@@ -32,6 +32,7 @@ jobs:
       - name: Crawl next dataset and test 3D Sphere Equation
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           CYCLES_PER_RUN: ${{ github.event.inputs.cycles_per_run || '4' }}
         run: python -u auto_loop.py
 
