@@ -13,28 +13,23 @@ HISTORY_PATH = "history/loop_history.jsonl"
 STATE_PATH   = "history/model_state.json"
 SUMMARY_PATH = "history/SUMMARY.md"
 
-# 4 cycles per run x 4 scheduled runs/day = 16 automated cycles/day (safely under 20 RPD free limit)
 CYCLES_PER_RUN = int(os.environ.get("CYCLES_PER_RUN", "4"))
 
+# Remaining seed catalogues; any not mirrored outside Strasbourg are skipped instantly
 SEED_CATALOGS = [
-    {"id": "J/AJ/149/180",    "name": "LITTLE_THINGS_Dwarfs_Oh2015"},
-    {"id": "J/A+A/370/765",   "name": "Ursa_Major_Spirals_Verheijen2001"},
-    {"id": "J/A+A/490/555",   "name": "GHASP_Spirals_Epinat2008"},
-    {"id": "J/MNRAS/385/553", "name": "GHASP_Kinematics_Dicaire2008"},
-    {"id": "J/A+A/565/A31",   "name": "DiskMass_Survey_Martinsson2013"},
     {"id": "J/AJ/136/2563",   "name": "THINGS_Sample_Walter2008"},
     {"id": "J/A+A/678/A208",  "name": "Gaia_DR3_MilkyWay_Jiao2023"},
     {"id": "J/MNRAS/466/392", "name": "SUPERTHINGS_Dwarfs_Iorio2017"},
 ]
 
+# Official CDS-recommended active mirrors during Strasbourg outage (excluding offline cds.unistra.fr)
 VIZIER_SERVERS = [
     "vizier.cfa.harvard.edu",
-    "vizier.cds.unistra.fr",
-    "vizier.nao.ac.jp",
     "vizier.idia.ac.za",
+    "vizier.china-vo.org",
+    "vizier.nao.ac.jp",
 ]
 
-# 100% Free-Tier Frontier Cascade: Gemini 4 Hydrogen (HIGH) + Gemini 3.8 Flash (HIGH) backup
 MODEL_CASCADE = [
     ("gemini-4-hydrogen", "HIGH", 65536),
     ("gemini-3.8-flash",  "HIGH", 32768),
@@ -74,7 +69,7 @@ DEFAULT_STATE = {
         "low surface brightness galaxy rotation",
         "Halpha Fabry-Perot rotation curves",
         "spiral galaxy mass models HI",
-        "early-type galaxy planetary nebulae kinematics",
+        "early-type galaxy kinematics",
     ],
 }
 
@@ -115,34 +110,42 @@ def discover_next_catalog(tested_ids, state):
         if item["id"] not in tested_ids:
             return item
 
+    # Query healthy Harvard & South Africa mirrors directly so every found ID exists on that mirror!
     kw_queue = state.get("search_keywords_queue", ["galaxy rotation curve"])
     for kw in list(kw_queue):
-        for srv in VIZIER_SERVERS[:2]:
+        for srv in ["vizier.cfa.harvard.edu", "vizier.idia.ac.za"]:
             try:
-                v = Vizier(vizier_server=srv, timeout=45)
-                found = v.find_catalogs(kw, max_catalogs=30)
+                v = Vizier(vizier_server=srv, timeout=25)
+                found = v.find_catalogs(kw, max_catalogs=40)
                 for cat_id, cat_info in found.items():
                     if cat_id not in tested_ids and cat_id.startswith(("J/", "VII/")):
                         desc = str(getattr(cat_info, "description", kw))[:48].replace(" ", "_")
-                        return {"id": cat_id, "name": f"Auto_{desc}"}
+                        return {"id": cat_id, "name": f"Auto_{desc}", "preferred_mirror": srv}
             except Exception as e:
-                print(f"VizieR search warning on {srv} for '{kw}': {e}")
+                print(f"Mirror search warning on {srv} for '{kw}': {e}")
     return None
 
-def fetch_catalog_tables(cat_id):
-    last_err = None
-    for srv in VIZIER_SERVERS:
+def fetch_catalog_tables(cat_entry):
+    cat_id = cat_entry["id"]
+    servers = list(VIZIER_SERVERS)
+    pref = cat_entry.get("preferred_mirror")
+    if pref and pref in servers:
+        servers.remove(pref)
+        servers.insert(0, pref)
+
+    last_err = "Empty table list across active mirrors"
+    for srv in servers:
         try:
             print(f"Fetching {cat_id} via mirror [{srv}]...")
-            v = Vizier(columns=["*"], row_limit=3000, vizier_server=srv, timeout=60)
+            v = Vizier(columns=["*"], row_limit=3000, vizier_server=srv, timeout=20)
             cats = v.get_catalogs(cat_id)
             if len(cats) > 0:
                 out = [(tname, cats[tname].to_pandas()) for tname in cats.keys()]
                 return out, srv
         except Exception as e:
-            print(f"Mirror {srv} failed for {cat_id}: {e}")
+            print(f"Mirror {srv} failed for {cat_id}: {str(e)[:140]}")
             last_err = e
-    raise RuntimeError(f"All VizieR mirrors failed for {cat_id}: {last_err}")
+    raise RuntimeError(f"Catalogue {cat_id} unavailable on active mirrors: {last_err}")
 
 def build_python_digest(dfs):
     digest = []
@@ -203,26 +206,35 @@ def append_master_summary(cycle_num, cat_id, cat_name, model_used, rows, res_jso
 def run_single_cycle(api_key):
     state = load_or_init_state()
     tested = load_tested_ids()
-    target = discover_next_catalog(tested, state)
-    if not target:
-        print("No untested catalogues available.")
-        return False
 
-    try:
-        dfs, used_mirror = fetch_catalog_tables(target["id"])
-    except Exception as fetch_err:
-        cycle_num = len(tested)
-        with open(HISTORY_PATH, "a", encoding="utf-8") as f:
-            f.write(json.dumps({
-                "cycle": cycle_num,
-                "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-                "vizier_id": target["id"],
-                "dataset": target["name"],
-                "status": "SKIPPED_FETCH_ERROR",
-                "error": str(fetch_err)[:200],
-            }) + "\n")
-        print(f"Skipped {target['id']} due to VizieR fetch error; moving to next!")
-        return True
+    # Keep trying candidates within the same burst slot if a seed ID isn't on the active mirrors
+    dfs = None
+    target = None
+    used_mirror = None
+    for _ in range(8):
+        cand = discover_next_catalog(tested, state)
+        if not cand:
+            print("No untested catalogues available.")
+            return False
+        try:
+            dfs, used_mirror = fetch_catalog_tables(cand)
+            target = cand
+            break
+        except Exception as fetch_err:
+            with open(HISTORY_PATH, "a", encoding="utf-8") as f:
+                f.write(json.dumps({
+                    "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                    "vizier_id": cand["id"],
+                    "dataset": cand["name"],
+                    "status": "SKIPPED_MIRROR_UNAVAILABLE",
+                    "error": str(fetch_err)[:160],
+                }) + "\n")
+            tested.add(cand["id"])
+            print(f"Skipped {cand['id']} (not on active mirrors); checking next immediately...")
+
+    if dfs is None or target is None:
+        print("Could not find an available catalogue in 8 tries.")
+        return False
 
     safe_id = target["id"].replace("/", "_").replace("+", "p")
     for tname, df in dfs:
@@ -230,14 +242,14 @@ def run_single_cycle(api_key):
         df.to_csv(f"data/{t_clean}.csv", index=False)
 
     digest_text, total_rows = build_python_digest(dfs)
-    cycle_num = len(tested)
+    completed_count = sum(1 for x in tested if x.startswith(("J/", "VII/")))
+    cycle_num = completed_count
 
     user_prompt = f"""
 CURRENT EVOLVING EQUATION STATE (fed forward from Cycles 0..{cycle_num - 1}):
 {json.dumps(state, indent=2)}
 
 NEWLY CRAWLED VIZIER CATALOGUE: {target['id']} ({target['name']}) via mirror {used_mirror}
-(Unit Scaling Alert: in J/AJ/149/180 rotdmbar, R and V are scaled by R0.3 and V0.3!)
 
 PYTHON NUMERICAL DIGEST & SAMPLE DATA:
 {digest_text[:28000]}
@@ -317,7 +329,7 @@ def main():
                 sys.exit(1)
             break
         if i < CYCLES_PER_RUN - 1:
-            time.sleep(15)  # Safe 15s spacing to respect Free-Tier 5 RPM ceiling
+            time.sleep(15)
 
 if __name__ == "__main__":
     main()
