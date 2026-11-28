@@ -1,4 +1,4 @@
-import os, sys, io, json, re, time, shutil, zipfile
+import os, sys, io, json, re, time, shutil, zipfile, traceback
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 import numpy as np
@@ -16,14 +16,36 @@ HISTORY_PATH    = "history/loop_history.jsonl"
 STATE_PATH      = "history/model_state.json"
 SUMMARY_PATH    = "history/SUMMARY.md"
 SCOREBOARD_PATH = "history/BENCHMARK_SCOREBOARD.md"
+TELEMETRY_PATH  = "history/telemetry_diagnostics.json"
 GOLD_DIR        = "gold_bundle"
 GOLD_ZIP_PATH   = "gold_bundle/LATEST_GOLD_PACK.zip"
 DOSSIER_PATH    = "gold_bundle/THEORY_DOSSIER.md"
 AMENDMENTS_PATH = "gold_bundle/AMENDMENTS_LOG.md"
 PROPOSAL_PATH   = "gold_bundle/MAIN_THEORY_PROPOSAL.md"
+CODE_LOG_PATH   = "gold_bundle/CODE_EVOLUTION_LOG.md"
 
-# 4 discovery cycles + 1 living proposal update = 5 API calls/burst
 CYCLES_PER_RUN = int(os.environ.get("CYCLES_PER_RUN", "4"))
+
+# Runtime telemetry shared with the Hydrogen-HIGH Code Surgeon so both layers improve each other
+RUN_TELEMETRY = {
+    "timestamp_utc": "",
+    "cycles_attempted": 0,
+    "cycles_succeeded": 0,
+    "503_spikes": 0,
+    "429_switches": 0,
+    "json_latex_repairs": 0,
+    "mirror_failures": [],
+    "prefilter_skips": [],
+    "exceptions": [],
+}
+
+def save_telemetry():
+    RUN_TELEMETRY["timestamp_utc"] = datetime.now(timezone.utc).isoformat()
+    try:
+        with open(TELEMETRY_PATH, "w", encoding="utf-8") as f:
+            json.dump(RUN_TELEMETRY, f, indent=2)
+    except Exception:
+        pass
 
 def make_url(scheme, host, path=""):
     """Assembles URLs dynamically so mobile copy-paste never injects Markdown [url](url) brackets."""
@@ -33,7 +55,6 @@ def make_url(scheme, host, path=""):
         return m.group(1)
     return raw.strip("[]() ")
 
-# High-value multi-regime seed bank with paired kinematics, lensing+Mstar, and cluster Mgas+Mtot
 SEED_CATALOGS = [
     {"id": "J/MNRAS/390/466", "regime": "ROTATION_CURVE", "name": "GHASP_Halpha_Kinematics_Epinat2008"},
     {"id": "J/ApJ/705/1099",  "regime": "GRAV_LENSING",   "name": "SLACS_X_Lens_StellarMass_Auger2009"},
@@ -45,7 +66,6 @@ SEED_CATALOGS = [
     {"id": "J/A+A/516/A31",   "regime": "GALAXY_CLUSTER", "name": "REXCESS_Xray_Clusters_Pratt2010"},
 ]
 
-# Global VizieR mirror pool (auto-ranked dynamically by live response health)
 DEFAULT_VIZIER_MIRRORS = [
     "vizier.cfa.harvard.edu",
     "vizier.nao.ac.jp",
@@ -71,6 +91,43 @@ else:
 
 ACTIVE_KEY_INDEX = 0
 
+# Server-side structured JSON schema prevents invalid backslash escapes at generation time
+CYCLE_RESPONSE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "columns_identified": {"type": "STRING"},
+        "quantitative_assessment": {"type": "STRING"},
+        "proposed_single_refinement": {"type": "STRING"},
+        "proposed_relativistic_action": {"type": "STRING"},
+        "proposed_g_dag_ms2": {"type": "NUMBER"},
+        "proposed_g_screen_ms2": {"type": "NUMBER"},
+        "proposed_cluster_scale_boost": {"type": "NUMBER"},
+        "proposed_R_macro_kpc": {"type": "NUMBER"},
+        "verdict": {"type": "STRING"},
+        "one_line_takeaway": {"type": "STRING"},
+        "next_search_keyword": {"type": "STRING"},
+    },
+    "required": [
+        "columns_identified",
+        "quantitative_assessment",
+        "proposed_single_refinement",
+        "proposed_relativistic_action",
+        "proposed_g_dag_ms2",
+        "proposed_g_screen_ms2",
+        "proposed_cluster_scale_boost",
+        "proposed_R_macro_kpc",
+        "verdict",
+        "one_line_takeaway",
+        "next_search_keyword",
+    ],
+}
+
+# Client-side LaTeX backslash repair net (catches \sqrt, \int, \pi, \frac, \beta, \nabla, \to, etc.)
+LATEX_ESCAPES_RE = re.compile(
+    r'\\(?=(?:frac|beta|bar|begin|bf|nabla|nu|neq|approx|rho|right|theta|tau|text|tilde|times|to)\b)'
+    r'|\\(?!["\\/bfnrtu])'
+)
+
 def load_api_keys():
     keys = []
     k1 = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -86,7 +143,6 @@ def get_ordered_key_indices(num_keys):
     return [(start + offset) % num_keys for offset in range(num_keys)]
 
 def get_ranked_mirrors(state, preferred=None):
-    """Sorts global VizieR mirrors by live health score so slow/offline mirrors drop to the back."""
     scores = state.setdefault("mirror_health", {m: 0 for m in DEFAULT_VIZIER_MIRRORS})
     for m in DEFAULT_VIZIER_MIRRORS:
         scores.setdefault(m, 0)
@@ -100,6 +156,8 @@ def record_mirror_result(state, mirror, ok):
     scores = state.setdefault("mirror_health", {m: 0 for m in DEFAULT_VIZIER_MIRRORS})
     cur = int(scores.get(mirror, 0))
     scores[mirror] = min(cur + 3, 30) if ok else max(cur - 4, -30)
+    if not ok:
+        RUN_TELEMETRY["mirror_failures"].append(mirror)
 
 SYSTEM_PHYSICS_PROMPT = """
 You are our Lead Theoretical Astrophysicist, Relativistic Field Theorist, and Strict Anti-Overfitting Critic evolving our dark-matter-free gravity framework across ALL observational and relativistic regimes:
@@ -119,7 +177,8 @@ You are our Lead Theoretical Astrophysicist, Relativistic Field Theorist, and St
    - ZERO dark matter halos and ZERO per-object free tuning parameters.
    - Only output verdict = "ACCEPT_CANDIDATE" when the dataset or relativistic synthesis provides quantitative evidence supporting a universal improvement without regressing SPARC/AWES/LITTLE THINGS or Solar System limits.
    - Otherwise output "HOLD_BASELINE" or "CATALOG_METADATA_ONLY".
-   - IMPORTANT FOR next_search_keyword: Keep VizieR search queries SHORT (2 to 4 words maximum, e.g. "GHASP rotation curves", "HIFLUGCS cluster gas", "SLACS lens mass") because VizieR title matching fails on long 8-word sentences.
+   - Keep next_search_keyword SHORT (2 to 4 words maximum, e.g. "GHASP rotation curves", "HIFLUGCS cluster gas", "SLACS lens mass").
+   - Escape any LaTeX backslashes properly as double backslashes or use clean ASCII math inside JSON strings.
    - Output strictly valid JSON matching the requested schema in clear UK English.
 """.strip()
 
@@ -136,7 +195,7 @@ STRICT WRITING RULES (Follow every rule carefully):
 """.strip()
 
 DEFAULT_STATE = {
-    "equation_version": "v4.0_SelfHealing_MultiNetwork_Relativistic_Echo",
+    "equation_version": "v5.0_SelfEvolving_MultiNetwork_Relativistic_Echo",
     "g_dag_ms2": 1.28825e-10,
     "g_screen_ms2": 9.625e-10,
     "kappa": 0.5492,
@@ -327,15 +386,8 @@ def build_arxiv_search_queries(query_str):
     ]
 
 def fetch_relativity_literature(query_str, max_results=6):
-    """
-    3-Network Autonomous Literature Router:
-    1) Primary: arXiv Atom API (export.arxiv.org)
-    2) Failover #1: CERN INSPIRE-HEP REST API (inspirehep.net/api/literature)
-    3) Failover #2: OpenAlex Works API (api.openalex.org/works)
-    """
-    headers = {"User-Agent": "GravityLoopAutonomousBot/4.0"}
+    headers = {"User-Agent": "GravityLoopAutonomousBot/5.0"}
 
-    # Network 1: arXiv Atom API
     arxiv_url = make_url("https", "export.arxiv.org", "/api/query")
     ns = {"atom": make_url("http", "www.w3.org", "/2005/Atom")}
     for idx, sq in enumerate(build_arxiv_search_queries(query_str)):
@@ -364,7 +416,6 @@ def fetch_relativity_literature(query_str, max_results=6):
             print(f"arXiv attempt {idx+1} failed ({str(e)[:120]}), rerouting...")
             break
 
-    # Network 2: CERN INSPIRE-HEP REST API
     try:
         inspire_url = make_url("https", "inspirehep.net", "/api/literature")
         words = [w for w in re.findall(r"[A-Za-z0-9\-]+", query_str) if len(w) >= 3][:5]
@@ -390,7 +441,6 @@ def fetch_relativity_literature(query_str, max_results=6):
     except Exception as e:
         print(f"CERN INSPIRE-HEP failover warning ({str(e)[:120]}), trying OpenAlex...")
 
-    # Network 3: OpenAlex Works API
     try:
         oa_url = make_url("https", "api.openalex.org", "/works")
         resp = requests.get(oa_url, params={"search": query_str, "per-page": max_results}, timeout=22, headers=headers)
@@ -419,7 +469,6 @@ def fetch_relativity_literature(query_str, max_results=6):
     return [], "unavailable"
 
 def simplify_vizier_keyword(kw):
-    """Generates progressively shorter 2-to-4 word VizieR queries when verbose strings miss."""
     stop = {"the", "of", "and", "in", "for", "from", "with", "study", "survey", "sample", "catalog", "catalogue", "models", "model", "baryonic", "profile", "profiles"}
     words = [w for w in re.findall(r"[A-Za-z0-9\-\+]+", kw) if w.lower() not in stop]
     variants = [kw.strip()]
@@ -430,15 +479,15 @@ def simplify_vizier_keyword(kw):
     return list(dict.fromkeys(v for v in variants if v))
 
 def ask_ai_recovery_queries(api_keys, regime, failed_list):
-    """Self-thinking recovery: asks Gemini to invent 3 crisp 2-to-3 word VizieR queries or J/... IDs when searches miss."""
     prompt = (
         f"Our VizieR astronomical search in regime '{regime}' returned 0 untested catalogues for these queries: {failed_list[-5:]}. "
         f"Think of 3 completely different, short (2 to 3 words max) VizieR search keywords or exact peer-reviewed VizieR catalogue IDs (like 'J/ApJ/...', 'J/A+A/...', 'J/AJ/...', 'J/MNRAS/...') "
         f"that contain real numerical measurements for '{regime}'. "
         f'Return ONLY JSON: {{"queries": ["short query 1", "short query 2", "short query 3"]}}'
     )
+    schema = {"type": "OBJECT", "properties": {"queries": {"type": "ARRAY", "items": {"type": "STRING"}}}, "required": ["queries"]}
     try:
-        res, _ = call_model_cascade(api_keys, prompt, max_tok_override=4096)
+        res, _ = call_model_cascade(api_keys, prompt, max_tok_override=4096, schema_override=schema)
         qs = [str(x).strip() for x in res.get("queries", []) if str(x).strip()]
         print(f"AI self-recovery generated fresh {regime} leads: {qs}")
         return qs[:3]
@@ -460,12 +509,10 @@ def discover_next_target(tested_ids, state, cycle_index, api_keys=None):
         safe_kw = re.sub(r"[^A-Za-z0-9]+", "_", kw)[:36]
         return {"id": f"ARXIV/{safe_kw}_{cycle_index}", "regime": "RELATIVITY_ARXIV", "name": f"Relativity_{safe_kw}", "query": kw}
 
-    # 1. Check curated seed catalogues for this regime first
     for item in SEED_CATALOGS:
         if item["id"] not in tested_ids and item.get("regime") == target_regime:
             return item
 
-    # 2. Search across health-ranked global VizieR mirrors with automatic keyword simplification
     rk = state.get("regime_keywords", DEFAULT_STATE["regime_keywords"])
     exhausted = set(state.get("exhausted_keywords", []))
     kw_list = [k for k in rk.get(target_regime, ["HI rotation curves"]) if k not in exhausted]
@@ -487,7 +534,6 @@ def discover_next_target(tested_ids, state, cycle_index, api_keys=None):
                         if not found:
                             continue
                         for cat_id, cat_info in found.items():
-                            # Guard against NoneType cat_id on empty VOTable resources
                             if isinstance(cat_id, str) and cat_id not in tested_ids and cat_id.startswith(("J/", "VII/")):
                                 found_any_new = True
                                 desc = str(getattr(cat_info, "description", short_kw) or short_kw)[:42].replace(" ", "_")
@@ -505,7 +551,6 @@ def discover_next_target(tested_ids, state, cycle_index, api_keys=None):
                 state.setdefault("exhausted_keywords", []).append(kw)
                 exhausted.add(kw)
 
-        # Round 2 self-healing: let Gemini invent fresh short search leads if queued keywords came up empty
         if round_idx == 0 and api_keys:
             fresh_qs = ask_ai_recovery_queries(api_keys, target_regime, kw_list)
             if fresh_qs:
@@ -522,14 +567,13 @@ def discover_next_target(tested_ids, state, cycle_index, api_keys=None):
     return None
 
 def fetch_via_direct_http_tsv(cat_id, mirror):
-    """Direct HTTP VizieR ASU-TSV fallback if astroquery's XML VOTable parser fails on a mirror."""
     scheme = "https" if mirror in ("vizier.cfa.harvard.edu", "vizier.idia.ac.za", "vizier.cds.unistra.fr") else "http"
     url = make_url(scheme, mirror, "/viz-bin/asu-tsv")
     resp = requests.get(
         url,
         params={"-source": cat_id, "-out.max": "3000", "-out": "*"},
         timeout=22,
-        headers={"User-Agent": "GravityLoopAutonomousBot/4.0"},
+        headers={"User-Agent": "GravityLoopAutonomousBot/5.0"},
     )
     resp.raise_for_status()
     blocks = [b.strip() for b in re.split(r"\n\s*\n", resp.text) if b.strip()]
@@ -583,7 +627,6 @@ def fetch_catalog_tables(cat_entry, state):
     raise RuntimeError(f"Catalogue {cat_id} unavailable across all 6 mirrors & HTTP-TSV: {last_err}")
 
 def has_usable_physics_columns(dfs, regime):
-    """Zero-token Python pre-screen: skips pure flux/coordinate catalogues before spending API calls."""
     all_cols = " ".join(str(c).lower() for _, df in dfs for c in df.columns)
     total_rows = sum(len(df) for _, df in dfs)
     if total_rows < 5:
@@ -721,6 +764,7 @@ def evaluate_python_benchmark_gate(curr_state, cand_params):
     return True, "PASS [" + ", ".join(parts) + "]", cand_sc
 
 def parse_json_safely(raw_text):
+    """LaTeX-proof JSON parser: handles fenced blocks AND unescaped LaTeX backslashes (\sqrt, \int, \frac, \to)."""
     text = raw_text.strip()
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text)
@@ -728,27 +772,36 @@ def parse_json_safely(raw_text):
     try:
         return json.loads(text)
     except Exception:
-        m = re.search(r"\{.*\}", text, flags=re.DOTALL)
-        if m:
-            return json.loads(m.group(0))
-        raise
+        pass
+    m = re.search(r"\{.*\}", text, flags=re.DOTALL)
+    candidate = m.group(0) if m else text
+    try:
+        return json.loads(candidate)
+    except Exception:
+        fixed = LATEX_ESCAPES_RE.sub(r"\\\\", candidate)
+        RUN_TELEMETRY["json_latex_repairs"] += 1
+        return json.loads(fixed, strict=False)
 
-def call_model_cascade(api_keys, user_prompt, max_tok_override=None):
+def call_model_cascade(api_keys, user_prompt, max_tok_override=None, schema_override=None):
     global ACTIVE_KEY_INDEX
     last_err = None
-    for model_id, think_lvl, max_toks in MODEL_CASCADE:
+    use_schema = schema_override if schema_override is not None else CYCLE_RESPONSE_SCHEMA
+    for tier_idx, (model_id, think_lvl, max_toks) in enumerate(MODEL_CASCADE):
         use_toks = max_tok_override if max_tok_override else max_toks
+        # Give top tier (Hydrogen/Neon) 3 progressive backoff tries so temporary 503 demand spikes clear without downgrading
+        max_attempts = 3 if tier_idx == 0 else 2
         for k_idx in get_ordered_key_indices(len(api_keys)):
             key_label, key_val = api_keys[k_idx]
             client = genai.Client(api_key=key_val)
-            for attempt in range(2):
+            for attempt in range(max_attempts):
                 try:
-                    print(f"Calling {model_id} [{key_label}, thinking={think_lvl}, attempt={attempt+1}]...")
+                    print(f"Calling {model_id} [{key_label}, thinking={think_lvl}, attempt={attempt+1}/{max_attempts}]...")
                     cfg = types.GenerateContentConfig(
                         system_instruction=SYSTEM_PHYSICS_PROMPT,
                         thinking_config=types.ThinkingConfig(thinking_level=think_lvl),
                         max_output_tokens=use_toks,
                         response_mime_type="application/json",
+                        response_schema=use_schema,
                     )
                     resp = client.models.generate_content(
                         model=model_id,
@@ -764,31 +817,39 @@ def call_model_cascade(api_keys, user_prompt, max_tok_override=None):
                     print(f"{model_id} on {key_label} returned: {err_s[:240]}")
                     last_err = e
                     if any(k in err_s for k in ("429", "RESOURCE_EXHAUSTED", "403", "401", "API_KEY_INVALID")):
+                        RUN_TELEMETRY["429_switches"] += 1
                         if len(api_keys) > 1:
                             ACTIVE_KEY_INDEX = (k_idx + 1) % len(api_keys)
                             print(f"Switching active key to {api_keys[ACTIVE_KEY_INDEX][0]} on {model_id}...")
                         break
-                    if any(k in err_s for k in ("503", "UNAVAILABLE")):
-                        if attempt == 0:
-                            time.sleep(10)
+                    if any(k in err_s for k in ("503", "UNAVAILABLE", "500", "INTERNAL", "DEADLINE_EXCEEDED")):
+                        RUN_TELEMETRY["503_spikes"] += 1
+                        if attempt < max_attempts - 1:
+                            wait_s = 15 * (attempt + 1)
+                            print(f"Server demand spike; backing off {wait_s}s before retry...")
+                            time.sleep(wait_s)
                             continue
                         if len(api_keys) > 1:
                             ACTIVE_KEY_INDEX = (k_idx + 1) % len(api_keys)
                             print(f"Alternating to {api_keys[ACTIVE_KEY_INDEX][0]} after busy spike...")
                         break
+                    if attempt < max_attempts - 1:
+                        time.sleep(4)
+                        continue
                     break
     raise RuntimeError(f"All models and API keys temporarily unavailable: {last_err}")
 
 def call_text_cascade(api_keys, system_prompt, user_prompt):
     global ACTIVE_KEY_INDEX
     last_err = None
-    for model_id, think_lvl, max_toks in MODEL_CASCADE:
+    for tier_idx, (model_id, think_lvl, max_toks) in enumerate(MODEL_CASCADE):
+        max_attempts = 3 if tier_idx == 0 else 2
         for k_idx in get_ordered_key_indices(len(api_keys)):
             key_label, key_val = api_keys[k_idx]
             client = genai.Client(api_key=key_val)
-            for attempt in range(2):
+            for attempt in range(max_attempts):
                 try:
-                    print(f"Updating living proposal via {model_id} [{key_label}, thinking={think_lvl}, attempt={attempt+1}]...")
+                    print(f"Updating living proposal via {model_id} [{key_label}, thinking={think_lvl}, attempt={attempt+1}/{max_attempts}]...")
                     cfg = types.GenerateContentConfig(
                         system_instruction=system_prompt,
                         thinking_config=types.ThinkingConfig(thinking_level=think_lvl),
@@ -811,9 +872,9 @@ def call_text_cascade(api_keys, system_prompt, user_prompt):
                             ACTIVE_KEY_INDEX = (k_idx + 1) % len(api_keys)
                             print(f"Switching proposal writer to {api_keys[ACTIVE_KEY_INDEX][0]}...")
                         break
-                    if any(k in err_s for k in ("503", "UNAVAILABLE")):
-                        if attempt == 0:
-                            time.sleep(10)
+                    if any(k in err_s for k in ("503", "UNAVAILABLE", "500", "INTERNAL")):
+                        if attempt < max_attempts - 1:
+                            time.sleep(15 * (attempt + 1))
                             continue
                         if len(api_keys) > 1:
                             ACTIVE_KEY_INDEX = (k_idx + 1) % len(api_keys)
@@ -928,6 +989,11 @@ def rebuild_gold_bundle(state, scores, all_records):
         for r in state.get("rejected_hypotheses", []):
             f.write(f"- {r}\n")
 
+    if not os.path.exists(CODE_LOG_PATH):
+        with open(CODE_LOG_PATH, "w", encoding="utf-8") as f:
+            f.write("# Autonomous Code Surgeon Evolution Log (`gemini-4-hydrogen HIGH` Only)\n\n")
+            f.write("- Initialised v5.0 self-improving supervisor & telemetry bridge.\n\n")
+
     for src in (SUMMARY_PATH, SCOREBOARD_PATH, STATE_PATH):
         if os.path.exists(src):
             shutil.copy2(src, os.path.join(GOLD_DIR, os.path.basename(src)))
@@ -943,7 +1009,7 @@ def rebuild_gold_bundle(state, scores, all_records):
                 gold_report_files.append(dst)
 
     with zipfile.ZipFile(GOLD_ZIP_PATH, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for fname in ("MAIN_THEORY_PROPOSAL.md", "THEORY_DOSSIER.md", "AMENDMENTS_LOG.md", "BENCHMARK_SCOREBOARD.md", "SUMMARY.md", "model_state.json"):
+        for fname in ("MAIN_THEORY_PROPOSAL.md", "THEORY_DOSSIER.md", "AMENDMENTS_LOG.md", "CODE_EVOLUTION_LOG.md", "BENCHMARK_SCOREBOARD.md", "SUMMARY.md", "model_state.json"):
             fpath = os.path.join(GOLD_DIR, fname)
             if os.path.exists(fpath):
                 zf.write(fpath, arcname=fname)
@@ -1028,6 +1094,7 @@ def append_master_summary(cycle_num, regime, cat_id, cat_name, model_used, rows,
         f.write(f"| #{cycle_num} | `{regime}` | `{cat_id}` | {cat_name} | {rows} | `{model_used}` | **{verdict}** | {takeaway} |\n")
 
 def run_single_cycle(api_keys, burst_index):
+    RUN_TELEMETRY["cycles_attempted"] += 1
     state = load_or_init_state()
     tested, max_cycle, all_records = load_history_meta()
 
@@ -1062,6 +1129,7 @@ def run_single_cycle(api_keys, burst_index):
                 dfs, used_mirror = fetch_catalog_tables(cand, state)
                 usable, reason = has_usable_physics_columns(dfs, cand.get("regime", ""))
                 if not usable:
+                    RUN_TELEMETRY["prefilter_skips"].append(f"{cand['id']}:{reason}")
                     with open(HISTORY_PATH, "a", encoding="utf-8") as f:
                         f.write(json.dumps({
                             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
@@ -1095,6 +1163,7 @@ def run_single_cycle(api_keys, burst_index):
 
     if target is None:
         save_state(state)
+        save_telemetry()
         print("Could not find an available dataset or literature batch across 12 autonomous attempts.")
         return False
 
@@ -1116,20 +1185,7 @@ SOURCE: {target['id']} ({target['name']}) via {used_mirror}
 DATA / LIVE LITERATURE DIGEST:
 {digest_text[:28000]}
 
-Return ONLY valid JSON with these exact keys:
-{{
-  "columns_identified": "exact columns/units OR papers/equations analyzed",
-  "quantitative_assessment": "rigorous multi-paragraph UK English critique comparing our Screened 3D Cored-Sphere Echo & relativistic action against this {regime} input (covering GW170817 c_T=c, 2026 Cassini DE440 Q2, lensing, clusters, and CMB)",
-  "proposed_single_refinement": "exact mathematical/physical refinement (or why frozen baseline holds)",
-  "proposed_relativistic_action": "{state.get('relativistic_action_candidate', '').replace(chr(34), "'")}",
-  "proposed_g_dag_ms2": {state['g_dag_ms2']},
-  "proposed_g_screen_ms2": {state['g_screen_ms2']},
-  "proposed_cluster_scale_boost": {state.get('cluster_scale_boost', 1.0)},
-  "proposed_R_macro_kpc": {state.get('R_macro_kpc', 200.0)},
-  "verdict": "HOLD_BASELINE or ACCEPT_CANDIDATE or CATALOG_METADATA_ONLY",
-  "one_line_takeaway": "concise 15-word summary for SUMMARY.md leaderboard",
-  "next_search_keyword": "short 2-to-4 word search query for {regime}"
-}}
+Return valid JSON matching the schema with rigorous UK English analysis (covering GW170817 c_T=c, 2026 Cassini DE440 Q2, lensing, clusters, and CMB).
 """
     res_json, model_used = call_model_cascade(api_keys, user_prompt)
 
@@ -1203,6 +1259,8 @@ Return ONLY valid JSON with these exact keys:
         f.write(json.dumps(new_rec) + "\n")
     all_records.append(new_rec)
 
+    RUN_TELEMETRY["cycles_succeeded"] += 1
+    save_telemetry()
     rebuild_gold_bundle(state, active_scores, all_records)
     print(f"SUCCESS: Cycle #{cycle_num} [{regime}] completed via {model_used} -> {report_path}")
     return True
@@ -1217,20 +1275,28 @@ def main():
 
     completed_in_burst = 0
     for i in range(CYCLES_PER_RUN):
-        print(f"\n================ V4.0 SELF-HEALING BURST CYCLE {i+1} OF {CYCLES_PER_RUN} ================")
+        print(f"\n================ V5.0 SELF-EVOLVING BURST CYCLE {i+1} OF {CYCLES_PER_RUN} ================")
         try:
             cont = run_single_cycle(api_keys, i)
             if not cont:
                 break
             completed_in_burst += 1
         except Exception as e:
+            tb = traceback.format_exc()
+            RUN_TELEMETRY["exceptions"].append(tb[-1200:])
+            save_telemetry()
             print(f"Burst cycle {i+1} stopped (earlier cycles safely saved!): {e}")
             if i == 0:
+                # Exit 75 if Google had a pure 503 temporary server outage across all models (not a code bug)
+                if all(k in str(e) for k in ("temporarily unavailable", "503")):
+                    print("Transient Google 503 server demand spike across all models; exiting cleanly with code 75.")
+                    sys.exit(75)
                 sys.exit(1)
             break
         if i < CYCLES_PER_RUN - 1:
             time.sleep(12)
 
+    save_telemetry()
     if completed_in_burst > 0:
         try:
             time.sleep(12)
@@ -1240,6 +1306,8 @@ def main():
             update_living_proposal(api_keys, state, scores, all_records)
             rebuild_gold_bundle(state, scores, all_records)
         except Exception as e:
+            RUN_TELEMETRY["exceptions"].append(traceback.format_exc()[-800:])
+            save_telemetry()
             print(f"Living proposal update skipped this burst (all data & reports still saved): {e}")
 
 if __name__ == "__main__":
