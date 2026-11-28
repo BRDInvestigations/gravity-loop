@@ -603,7 +603,7 @@ def ask_ai_recovery_queries(api_keys, regime, failed_list):
         print(f"AI recovery query planner skipped: {e}")
         return []
 
-def discover_next_target(tested_ids, state, target_regime, cycle_num, api_keys=None):
+def discover_next_target(tested_ids, state, target_regime, cycle_num, api_keys=None, kw_offset=0):
     if target_regime == "RELATIVITY_ARXIV":
         rk = state.get("regime_keywords", DEFAULT_STATE["regime_keywords"])
         exhausted = set(state.get("exhausted_keywords", []))
@@ -626,6 +626,9 @@ def discover_next_target(tested_ids, state, target_regime, cycle_num, api_keys=N
     kw_list = [k for k in rk.get(target_regime, ["HI rotation curves"]) if k not in exhausted]
     if not kw_list:
         kw_list = list(DEFAULT_STATE["regime_keywords"].get(target_regime, ["HI rotation curves"]))
+    if kw_list and kw_offset > 0:
+        rot = kw_offset % len(kw_list)
+        kw_list = kw_list[rot:] + kw_list[:rot]
 
     for round_idx in range(2):
         for kw in list(kw_list):
@@ -740,7 +743,9 @@ def has_usable_physics_columns(dfs, regime, cat_name=""):
     desc_l = cat_name.lower()
     off_topic_markers = (
         "absorber", "ly{alpha}", "lyalpha", "qso_", "quasar", "point_source",
-        "x-ray_sources_in_m", "pulsar", "supernov", "exoplanet", "eclipsing", "yso", "agb"
+        "x-ray_sources_in_m", "pulsar", "supernov", "exoplanet", "jovian",
+        "planets_rv", "activity_index", "radial_veloc", "eclipsing", "yso",
+        "agb", "brown_dwarf", "binary_star", "cepheid", "rr_lyrae", "transit"
     )
     if any(m in desc_l for m in off_topic_markers):
         return False, f"Off-topic catalogue title ({cat_name[:35]})"
@@ -770,12 +775,12 @@ def has_usable_physics_columns(dfs, regime, cat_name=""):
 
     if regime == "GRAV_LENSING":
         has_lens = has_col(
-            {"re", "rein", "re_kpc", "thetae", "theta_e", "einstein", "lens", "kappa", "shear", "gamma", "zl", "zs"},
-            ("re_", "rein", "thetae", "theta_e", "einst", "kappa", "shear", "lens")
+            {"re", "rein", "re_kpc", "thetae", "theta_e", "einstein", "lens", "kappa", "shear", "gamma", "zl", "zs", "zlens", "zsrc", "mein"},
+            ("re_", "rein", "theta", "einst", "kappa", "shear", "lens", "m_ein")
         )
         has_mass = has_col(
-            {"sigma", "sigmav", "vdisp", "mass", "mstar", "logm", "logmc", "logms", "ml", "m200", "m500", "mtot", "mdyn", "m_star"},
-            ("sigma", "vdisp", "mstar", "logm", "m200", "m500", "ml")
+            {"sigma", "sigmav", "sigma0", "sig0", "sigv", "sige", "vdisp", "v_disp", "mass", "mstar", "logm", "logmc", "logms", "logmstar", "ml", "m200", "m500", "mtot", "mdyn", "m_star"},
+            ("sigma", "sig", "vdisp", "mstar", "logm", "m200", "m500", "ml", "mdyn")
         )
         if not (has_lens and has_mass):
             return False, "Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns"
@@ -1318,8 +1323,8 @@ def run_single_cycle(api_keys, burst_index):
 
     for pillar_offset in range(len(regimes)):
         active_regime = regimes[(primary_idx + pillar_offset) % len(regimes)]
-        for inner_try in range(6):
-            cand = discover_next_target(tested, state, active_regime, max_cycle + inner_try, api_keys=api_keys)
+        for inner_try in range(10):
+            cand = discover_next_target(tested, state, active_regime, max_cycle + inner_try, api_keys=api_keys, kw_offset=inner_try // 2)
             if not cand:
                 break
 

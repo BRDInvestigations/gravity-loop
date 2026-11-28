@@ -1,0 +1,5 @@
+Name,RAJ2000,DEJ2000,SpType,Per,e_Per,RVdata,Inddata,VC,Simbad
+HIP 56640,11 36 48.18,-37 02 20.7,K1III,2574.9,86.1,tablea1.dat,tablea5.dat,VC,Simbad
+HIP 75092,15 20 41.42,-25 59 25.4,K0III,926.4,12.8,tablea2.dat,tablea6.dat,VC,Simbad
+HIP 90988,18 33 33.39,-50 12 41.7,K1III,453.9,2.0,tablea3.dat,tablea7.dat,VC,Simbad
+HIP 114933,23 16 49.70,-21 12 11.1,K1III,1481.6,61.7,tablea4.dat,tablea8.dat,VC,Simbad

@@ -1,5 +1,5 @@
 {
-  "timestamp_utc": "2026-11-28T15:59:02.570069+00:00",
+  "timestamp_utc": "2026-11-28T16:08:00.084726+00:00",
   "cycles_attempted": 3,
   "cycles_succeeded": 3,
   "503_spikes": 0,
@@ -7,12 +7,15 @@
   "json_latex_repairs": 0,
   "mirror_failures": [],
   "prefilter_skips": [
-    "J/MNRAS/488/1704:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/MNRAS/503/2539:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/PASJ/73/817:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/510/64:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/600/L155:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
-    "J/ApJ/641/169:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns"
+    "J/A+A/559/A33:No kinematic/HI velocity columns detected",
+    "J/ApJ/660/146:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/ApJ/681/1017:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/ApJ/742/48:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/ApJ/749/38:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/ApJ/777/97:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/ApJ/785/144:Missing both lensing geometry (R_E/theta_E) and mass/dispersion columns",
+    "J/A+A/644/A93:Too few rows (1)",
+    "J/MNRAS/435/1265:No cluster M_gas/M_500/T_X/dispersion columns detected"
   ],
   "exceptions": []
 }

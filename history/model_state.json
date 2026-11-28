@@ -83,7 +83,8 @@
       "DiskMass rotation curves",
       "GHASP rotation curves",
       "3D-Barolo HI",
-      "Verheijen Ursa Major"
+      "Verheijen Ursa Major",
+      "THINGS HI rotation curves"
     ],
     "GRAV_LENSING": [
       "strong gravitational lensing Einstein radius",

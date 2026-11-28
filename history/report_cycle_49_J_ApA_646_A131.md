@@ -1,0 +1,11 @@
+# Loop Cycle #49 [ROTATION_CURVE]: Auto_Four_Jovian_planets_RV_and_activity_indexes_(Jon (`J/A+A/646/A131`)
+*Source: `vizier.cfa.harvard.edu` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `246` | Benchmark Gate: `PASS [Saturn=67138x, CMB_R32=1.496, AWES=95.16%, LT=14.96km/s, SLACS_Abel=0.2dex]`*
+
+## 1. Sources / Columns Identified
+J/A+A/646/A131 tables: sources (Name, RAJ2000, DEJ2000, SpType, Per, e_Per, RVdata, Inddata, VC, Simbad); tablea1-tablea4 (BJD, RV, e_RV, Inst across 27, 41, 42, 42 epochs); tablea5-tablea8 (BJD, BVS, e_BVS, Sindex, e_Sindex, Haindex, e_Haindex). These represent exoplanet radial velocities and stellar activity indices around four K-giant stars, not galactic rotation curves.
+
+## 2. Multi-Regime & Relativistic Assessment
+Catalog J/A+A/646/A131 is an off-target stellar exoplanet radial-velocity dataset (4 K0III-K1III stars, orbital periods 453.9 to 2574.9 days, RV span -277.7 to +137.3 m/s) containing zero galactic radii, HI/H-alpha circular velocities, or baryonic mass profiles, so it provides no constraint on the ROTATION_CURVE pillar. Across the live 5-pillar Python gates, the v6.1 baseline holds robustly: (1) GW170817 tensor speed satisfies exact c_T = c (|c_T/c - 1| < 1e-15); (2) Solar System Cassini and 2026 DE440 quadrupole bounds pass with saturn_ratio = 67137.7 >> 100 and |Q_2| << 1.6e-27 s^-2; (3) Galactic rotation curves pass on AWES 289 spirals (95.16% pass, 5.54 km/s overshoot RMSE) and LITTLE THINGS 15 dwarfs (14.96 km/s RMSE); (4) SLACS 2D cylindrical Abel-projected strong lensing across 70 lenses achieves 0.20 dex RMSE under Phi = Psi (PPN gamma = 1); (5) X-ray galaxy cluster macro-scale boosting remains at baseline (cluster_scale_boost = 1.0, R_macro_kpc = 200.0) pending hydrostatic gas profile tests; and (6) Linear CMB conformal-Newtonian ODE integration with kappa_cmb_dust = 5.364 yields R_12 = 1.701 and R_32 = 1.496 (> 1.05), passing the Planck 3rd-peak test.
+
+## 3. Single Refinement & Verdict (`CATALOG_METADATA_ONLY`)
+Reject parameter changes on this off-target exoplanet RV catalogue; hold all v6.1 multi-scale 3D cored-sphere echo, Abel lensing, and CMB ODE parameters fixed while redirecting the VizieR query to genuine resolved HI galaxy rotation-curve mass models.
