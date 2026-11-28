@@ -13,11 +13,11 @@
     "R_macro_kpc": 180.0,
     "kappa_cmb_dust": 5.364
   },
-  "blacklisted_catalog_count": 69,
-  "total_blind_objects": 160,
-  "sealed_utc": "2026-11-28 20:11:37 UTC",
-  "unmasked_utc": "2026-11-28 20:11:38 UTC",
-  "sealed_csv_sha256": "66686f3eede1516beeb849ba11320e3c5f83b23856d17cc1c7e9241db1c142b4",
+  "blacklisted_catalog_count": 9,
+  "total_blind_objects": 338,
+  "sealed_utc": "2026-11-28 20:24:20 UTC",
+  "unmasked_utc": "2026-11-28 20:24:20 UTC",
+  "sealed_csv_sha256": "d0168e931e02d53ddb63a7d3add421aee5ccecfe3b93f7910e904ae76d5a417e",
   "suite_scores": [
     {
       "suite": "GALAXY_ROTATION",
@@ -40,13 +40,42 @@
     },
     {
       "suite": "STRONG_LENSING_2D_ABEL",
-      "n_objects": 0,
-      "status": "NO_DATA_AVAILABLE"
+      "n_objects": 165,
+      "catalogs_tested": [
+        "J/ApJ/806/185",
+        "J/MNRAS/488/3745"
+      ],
+      "unit": "log10(M_Ein/Msun)",
+      "echo_rmse": 0.193,
+      "newton_rmse": 0.366,
+      "mond_rmse": 0.21,
+      "echo_dex_rmse": 0.193,
+      "newton_dex_rmse": 0.366,
+      "mond_dex_rmse": 0.21,
+      "echo_obs_pred_median": 1.341,
+      "echo_within_target_band_pct": 70.9,
+      "echo_head_to_head_win_vs_newton_pct": 91.5,
+      "echo_head_to_head_win_vs_mond_pct": 70.9,
+      "suite_passed": true
     },
     {
       "suite": "XRAY_CLUSTERS_AND_GROUPS",
-      "n_objects": 0,
-      "status": "NO_DATA_AVAILABLE"
+      "n_objects": 13,
+      "catalogs_tested": [
+        "J/MNRAS/474/1065"
+      ],
+      "unit": "log10(M500/Msun)",
+      "echo_rmse": 0.159,
+      "newton_rmse": 0.726,
+      "mond_rmse": 0.136,
+      "echo_dex_rmse": 0.159,
+      "newton_dex_rmse": 0.726,
+      "mond_dex_rmse": 0.136,
+      "echo_obs_pred_median": 0.837,
+      "echo_within_target_band_pct": 76.9,
+      "echo_head_to_head_win_vs_newton_pct": 100.0,
+      "echo_head_to_head_win_vs_mond_pct": 53.8,
+      "suite_passed": false
     }
   ],
   "out_of_grid_stress_tests": {
@@ -140,5 +169,5 @@
     },
     "cmb_echo_pass": true
   },
-  "report_writer_used": "gemini-4-hydrogen (Key #2)"
+  "report_writer_used": "gemini-4-hydrogen (Key #1)"
 }
