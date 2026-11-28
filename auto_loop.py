@@ -13,8 +13,8 @@ HISTORY_PATH = "history/loop_history.jsonl"
 STATE_PATH   = "history/model_state.json"
 SUMMARY_PATH = "history/SUMMARY.md"
 
-# High-throughput business quota: 6 full discovery loops per workflow trigger!
-CYCLES_PER_RUN = int(os.environ.get("CYCLES_PER_RUN", "6"))
+# 4 cycles per run x 4 scheduled runs/day = 16 automated cycles/day (safely under 20 RPD free limit)
+CYCLES_PER_RUN = int(os.environ.get("CYCLES_PER_RUN", "4"))
 
 SEED_CATALOGS = [
     {"id": "J/AJ/149/180",    "name": "LITTLE_THINGS_Dwarfs_Oh2015"},
@@ -34,16 +34,12 @@ VIZIER_SERVERS = [
     "vizier.idia.ac.za",
 ]
 
-# Verified Gemini 4 Frontier Cascade (exact valid thinking_level per model!)
+# 100% Free-Tier Frontier Cascade: Gemini 4 Hydrogen (HIGH) + Gemini 3.8 Flash (HIGH) backup
 MODEL_CASCADE = [
-    ("gemini-4-carbon",   "HIGH",  65536),
-    ("gemini-4-neon",     "XHIGH", 65536),
-    ("gemini-4-argon",    "HIGH",  65536),
-    ("gemini-4-hydrogen", "XHIGH", 32768),
-    ("gemini-3.8-flash",  "HIGH",  32768),
+    ("gemini-4-hydrogen", "HIGH", 65536),
+    ("gemini-3.8-flash",  "HIGH", 32768),
 ]
 
-# Static system instruction enables Gemini 4 automatic implicit caching across cycles
 SYSTEM_PHYSICS_PROMPT = """
 You are our Lead Theoretical Astrophysicist and Strict Anti-Overfitting Critic developing our dark-matter-free gravity framework:
 Screened 3D Cored-Sphere Echo Equation:
@@ -54,7 +50,7 @@ Core Physical Principles & Non-Negotiable Anti-Overfitting Rules:
 2. Solar System Cassini Safety Lock: At Saturn's orbit (R = 9.58 AU, g_Sun = 6.462e-5 m/s^2), g_Sun / g_screen_ms2 MUST remain > 100 so exp(-g_bar / g_screen) < 3.7e-44 << Cassini bound (1e-13 m/s^2).
 3. Propose AT MOST ONE physically motivated hypothesis or universal parameter refinement per cycle.
 4. Only output verdict = "ACCEPT_CANDIDATE" when the crawled dataset contains genuine radial kinematic velocity measurements (R and V_obs) that quantitatively support the refinement without breaking prior spiral/dwarf/ETG benchmarks; otherwise output "HOLD_BASELINE" or "CATALOG_METADATA_ONLY".
-5. Always write your quantitative assessment in rigorous UK English and output strictly valid JSON matching the requested schema.
+5. Always write your quantitative assessment in clear UK English and output strictly valid JSON matching the requested schema.
 """.strip()
 
 DEFAULT_STATE = {
@@ -163,8 +159,7 @@ def build_python_digest(dfs):
         )
     return "\n\n".join(digest), total_rows
 
-def call_carbon_cascade(api_key, user_prompt):
-    # Ensure GOOGLE_API_KEY doesn't accidentally shadow GEMINI_API_KEY
+def call_free_frontier(api_key, user_prompt):
     client = genai.Client(api_key=api_key)
     last_err = None
     for model_id, think_lvl, max_toks in MODEL_CASCADE:
@@ -189,15 +184,15 @@ def call_carbon_cascade(api_key, user_prompt):
                 print(f"{model_id} returned: {err_s[:260]}")
                 last_err = e
                 if any(k in err_s for k in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED")):
-                    time.sleep(6 * (attempt + 1))
+                    time.sleep(15 * (attempt + 1))
                     continue
                 break
-    raise RuntimeError(f"All Gemini 4 models failed. Check key binding/billing: {last_err}")
+    raise RuntimeError(f"Free-tier models temporarily unavailable: {last_err}")
 
 def append_master_summary(cycle_num, cat_id, cat_name, model_used, rows, res_json):
     if not os.path.exists(SUMMARY_PATH):
         with open(SUMMARY_PATH, "w", encoding="utf-8") as f:
-            f.write("# Screened 3D Cored-Sphere Echo — Carbon Discovery Leaderboard\n\n")
+            f.write("# Screened 3D Cored-Sphere Echo — Autonomous Discovery Leaderboard\n\n")
             f.write("| Cycle | VizieR ID | Dataset | Rows | Model | Verdict | Key Takeaway |\n")
             f.write("| :---: | :--- | :--- | :---: | :--- | :---: | :--- |\n")
     verdict = res_json.get("verdict", "INSPECTED")
@@ -216,7 +211,6 @@ def run_single_cycle(api_key):
     try:
         dfs, used_mirror = fetch_catalog_tables(target["id"])
     except Exception as fetch_err:
-        # Log unreachable/empty catalogue so the crawler never gets stuck on a dead ID
         cycle_num = len(tested)
         with open(HISTORY_PATH, "a", encoding="utf-8") as f:
             f.write(json.dumps({
@@ -246,7 +240,7 @@ NEWLY CRAWLED VIZIER CATALOGUE: {target['id']} ({target['name']}) via mirror {us
 (Unit Scaling Alert: in J/AJ/149/180 rotdmbar, R and V are scaled by R0.3 and V0.3!)
 
 PYTHON NUMERICAL DIGEST & SAMPLE DATA:
-{digest_text[:35000]}
+{digest_text[:28000]}
 
 Return ONLY valid JSON with these exact keys:
 {{
@@ -259,7 +253,7 @@ Return ONLY valid JSON with these exact keys:
   "next_vizier_search_keyword": "fresh VizieR search query to find high-resolution rotation curves"
 }}
 """
-    res_json, model_used = call_carbon_cascade(api_key, user_prompt)
+    res_json, model_used = call_free_frontier(api_key, user_prompt)
 
     cand_g_scr = float(res_json.get("proposed_g_screen_ms2", state["g_screen_ms2"]))
     saturn_ok = check_saturn_safety(cand_g_scr)
@@ -305,7 +299,6 @@ Return ONLY valid JSON with these exact keys:
     return True
 
 def main():
-    # Clear GOOGLE_API_KEY if present in environment so GEMINI_API_KEY always wins
     os.environ.pop("GOOGLE_API_KEY", None)
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
@@ -321,10 +314,10 @@ def main():
         except Exception as e:
             print(f"Burst cycle {i+1} stopped (all earlier cycles in this burst are safely saved!): {e}")
             if i == 0:
-                sys.exit(1)  # Surface error in GitHub Actions if the very first call fails
+                sys.exit(1)
             break
         if i < CYCLES_PER_RUN - 1:
-            time.sleep(5)
+            time.sleep(15)  # Safe 15s spacing to respect Free-Tier 5 RPM ceiling
 
 if __name__ == "__main__":
     main()
