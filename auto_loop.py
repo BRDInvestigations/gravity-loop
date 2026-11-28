@@ -109,7 +109,7 @@ STRICT WRITING RULES (Follow every rule carefully):
 """.strip()
 
 DEFAULT_STATE = {
-    "equation_version": "v3.2_DualKey_Relativistic_SelfLearning_3D_Echo",
+    "equation_version": "v3.3_DualKey_4Pillar_Relativistic_3D_Echo",
     "g_dag_ms2": 1.28825e-10,
     "g_screen_ms2": 9.625e-10,
     "kappa": 0.5492,
@@ -275,28 +275,46 @@ def clean_human_prose(md_text):
         cleaned_lines.append("".join(out_tokens))
     return "\n".join(cleaned_lines).strip() + "\n"
 
+def build_arxiv_search_queries(query_str):
+    """Builds word-by-word arXiv queries with an automatic broader fallback so 0-hit stalls never happen."""
+    words = [w for w in re.findall(r"[A-Za-z0-9\-]+", query_str) if len(w) >= 2]
+    if not words:
+        words = ["modified", "gravity", "MOND"]
+    cats = "(cat:gr-qc OR cat:astro-ph.CO OR cat:astro-ph.GA)"
+    candidates = [
+        f"{cats} AND (" + " AND ".join(f"all:{w}" for w in words[:6]) + ")"
+    ]
+    if len(words) > 3:
+        candidates.append(f"{cats} AND (" + " AND ".join(f"all:{w}" for w in words[:3]) + ")")
+    candidates.append(f"{cats} AND (" + " OR ".join(f"all:{w}" for w in words[:4]) + ")")
+    return candidates
+
 def fetch_arxiv_papers(query_str, max_results=6):
     url = "[https://export.arxiv.org/api/query](https://export.arxiv.org/api/query)"
-    params = {
-        "search_query": f'(cat:gr-qc OR cat:astro-ph.CO OR cat:astro-ph.GA) AND all:"{query_str}"',
-        "start": 0,
-        "max_results": max_results,
-        "sortBy": "relevance",
-        "sortOrder": "descending",
-    }
-    resp = requests.get(url, params=params, timeout=25, headers={"User-Agent": "GravityLoopResearchBot/3.2"})
-    resp.raise_for_status()
-    root = ET.fromstring(resp.text)
     ns = {"atom": "[http://www.w3.org/2005/Atom](http://www.w3.org/2005/Atom)"}
-    papers = []
-    for entry in root.findall("atom:entry", ns):
-        aid = (entry.findtext("atom:id", "", ns) or "").split("/abs/")[-1].strip()
-        title = re.sub(r"\s+", " ", (entry.findtext("atom:title", "", ns) or "")).strip()
-        summary = re.sub(r"\s+", " ", (entry.findtext("atom:summary", "", ns) or "")).strip()
-        pub = (entry.findtext("atom:published", "", ns) or "")[:10]
-        if aid and title:
-            papers.append({"arxiv_id": aid, "published": pub, "title": title, "abstract": summary[:1200]})
-    return papers
+    for sq in build_arxiv_search_queries(query_str):
+        params = {
+            "search_query": sq,
+            "start": 0,
+            "max_results": max_results,
+            "sortBy": "relevance",
+            "sortOrder": "descending",
+        }
+        resp = requests.get(url, params=params, timeout=25, headers={"User-Agent": "GravityLoopResearchBot/3.3"})
+        resp.raise_for_status()
+        root = ET.fromstring(resp.text)
+        papers = []
+        for entry in root.findall("atom:entry", ns):
+            aid = (entry.findtext("atom:id", "", ns) or "").split("/abs/")[-1].strip()
+            title = re.sub(r"\s+", " ", (entry.findtext("atom:title", "", ns) or "")).strip()
+            summary = re.sub(r"\s+", " ", (entry.findtext("atom:summary", "", ns) or "")).strip()
+            pub = (entry.findtext("atom:published", "", ns) or "")[:10]
+            if aid and title:
+                papers.append({"arxiv_id": aid, "published": pub, "title": title, "abstract": summary[:1200]})
+        if papers:
+            return papers
+        time.sleep(2)
+    return []
 
 def compute_saved_benchmarks(params):
     g_dag   = float(params.get("g_dag_ms2", 1.28825e-10))
@@ -468,13 +486,11 @@ def call_model_cascade(api_keys, user_prompt):
                     err_s = str(e)
                     print(f"{model_id} on {key_label} returned: {err_s[:240]}")
                     last_err = e
-                    # Quota exhausted (429) or auth/permission error -> immediately alternate to other key
                     if any(k in err_s for k in ("429", "RESOURCE_EXHAUSTED", "403", "401", "API_KEY_INVALID")):
                         if len(api_keys) > 1:
                             ACTIVE_KEY_INDEX = (k_idx + 1) % len(api_keys)
                             print(f"Switching active key to {api_keys[ACTIVE_KEY_INDEX][0]} on {model_id}...")
                         break
-                    # Temporary server spike (503) -> retry once, then alternate to other key
                     if any(k in err_s for k in ("503", "UNAVAILABLE")):
                         if attempt == 0:
                             time.sleep(10)
@@ -688,7 +704,8 @@ def discover_next_target(tested_ids, state, cycle_index):
         kw_list = [k for k in rk.get("RELATIVITY_ARXIV", []) if k not in exhausted]
         if not kw_list:
             kw_list = list(rk.get("RELATIVITY_ARXIV", ["relativistic MOND CMB gravitational waves"]))
-        kw = kw_list[cycle_index % len(kw_list)]
+        # Divide by 4 so keywords step 0, 1, 2, 3... even when len(kw_list) is a multiple of 4
+        kw = kw_list[(cycle_index // len(regimes)) % len(kw_list)]
         safe_kw = re.sub(r"[^A-Za-z0-9]+", "_", kw)[:36]
         return {"id": f"ARXIV/{safe_kw}_{cycle_index}", "regime": "RELATIVITY_ARXIV", "name": f"ArXiv_Relativity_{safe_kw}", "query": kw}
 
@@ -816,7 +833,8 @@ def run_single_cycle(api_keys, burst_index):
     total_rows = 0
 
     for attempt_idx in range(9):
-        cand = discover_next_target(tested, state, max_cycle + burst_index + attempt_idx)
+        # Fixed 4-pillar rotation: use max_cycle + attempt_idx so every pillar fires cleanly in order
+        cand = discover_next_target(tested, state, max_cycle + attempt_idx)
         if not cand:
             print("No untested targets available.")
             return False
@@ -834,6 +852,8 @@ def run_single_cycle(api_keys, burst_index):
                         for p in papers
                     )
                     break
+                else:
+                    print(f"arXiv returned 0 papers for '{cand['query']}'; advancing to next pillar...")
             except Exception as e:
                 print(f"arXiv search warning: {e}")
                 continue
@@ -981,7 +1001,7 @@ def main():
 
     completed_in_burst = 0
     for i in range(CYCLES_PER_RUN):
-        print(f"\n================ V3.2 BURST CYCLE {i+1} OF {CYCLES_PER_RUN} ================")
+        print(f"\n================ V3.3 BURST CYCLE {i+1} OF {CYCLES_PER_RUN} ================")
         try:
             cont = run_single_cycle(api_keys, i)
             if not cont:
