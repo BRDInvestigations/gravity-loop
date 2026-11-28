@@ -35,6 +35,14 @@
     "GHASP Halpha rotation curves mass models",
     "GHASP Halpha Fabry-Perot rotation curves mass models"
   ],
+  "mirror_health": {
+    "vizier.cfa.harvard.edu": 12,
+    "vizier.nao.ac.jp": 0,
+    "vizier.china-vo.org": 0,
+    "vizier.idia.ac.za": -2,
+    "vizier.iucaa.ernet.in": -4,
+    "vizier.cds.unistra.fr": -8
+  },
   "last_benchmark_scores": {
     "saturn_ratio": 67137.7,
     "saturn_safe": true,
@@ -57,7 +65,14 @@
       "DiskMass Survey Halpha HI rotation curves baryonic mass models",
       "giant low surface brightness galaxy HI rotation curve baryonic mass model",
       "extended HI rotation curves spiral galaxies mass decomposition",
-      "Verheijen Ursa Major HI rotation curves mass models"
+      "Verheijen Ursa Major HI rotation curves mass models",
+      "HI rotation curves",
+      "GHASP rotation",
+      "LSB galaxies rotation",
+      "Fabry-Perot kinematics",
+      "dwarf HI kinematics",
+      "DiskMass kinematics",
+      "DiskMass rotation curves"
     ],
     "GRAV_LENSING": [
       "strong gravitational lensing Einstein radius",
@@ -70,7 +85,13 @@
       "galaxy cluster strong weak lensing X-ray gas mass profile",
       "CLASH galaxy clusters weak strong lensing gas mass",
       "LoCuSS galaxy clusters weak lensing X-ray gas mass stellar mass",
-      "BELLS strong gravitational lensing Einstein radius stellar mass velocity dispersion"
+      "BELLS strong gravitational lensing Einstein radius stellar mass velocity dispersion",
+      "SLACS lens",
+      "strong lensing mass",
+      "Einstein radius lens",
+      "CASTLES gravitational lens",
+      "weak lensing shear",
+      "CLASH lensing mass"
     ],
     "GALAXY_CLUSTER": [
       "galaxy cluster X-ray mass velocity dispersion",
@@ -79,14 +100,22 @@
       "Abell cluster velocity dispersion gas mass",
       "galaxy cluster X-ray gas mass Mgas M500 hydrostatic",
       "galaxy cluster X-ray gas mass Mgas M500 hydrostatic temperature",
-      "X-COP galaxy cluster hydrostatic mass gas mass profile M500"
+      "X-COP galaxy cluster hydrostatic mass gas mass profile M500",
+      "HIFLUGCS clusters",
+      "cluster gas mass",
+      "Chandra cluster mass",
+      "XMM cluster hydrostatic",
+      "Planck SZ clusters"
     ],
     "RELATIVITY_ARXIV": [
       "relativistic MOND CMB gravitational waves",
       "screened modified gravity galaxy clusters lensing",
       "aether scalar tensor theory dark matter alternative",
       "nonlocal gravity rotation curves clusters",
-      "Cassini Solar System quadrupole modified gravity"
+      "Cassini Solar System quadrupole modified gravity",
+      "aether scalar tensor theory dark matter",
+      "AeST cosmology CMB",
+      "AeST CMB lensing"
     ]
   },
   "search_keywords_queue": [

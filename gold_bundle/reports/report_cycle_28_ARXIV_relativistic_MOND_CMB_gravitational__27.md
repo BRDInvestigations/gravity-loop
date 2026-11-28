@@ -1,0 +1,13 @@
+# Loop Cycle #28 [RELATIVITY_ARXIV]: Relativity_relativistic_MOND_CMB_gravitational_ (`ARXIV/relativistic_MOND_CMB_gravitational__27`)
+*Source: `export.arxiv.org` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `3` | Benchmark Gate: `PASS [Saturn=67138x, AWES=95.16% (n=289), LT_RMSE=14.96km/s (n=15)]`*
+
+## 1. Sources / Columns Identified
+arXiv:2312.08811v3 (SU(2)_R x U(1)_YDEM dark electromagnetism), arXiv:1204.6359v2 (TeVeS quasar lensing time delays: HE 2149-2745, FBQ J0951+2635, SBS 0909+532), arXiv:2205.02746v6 (modified inertia & CMB dipole tests)
+
+## 2. Multi-Regime & Relativistic Assessment
+None of the three retrieved arXiv papers provide quantitative observational fits or field-theoretic improvements capable of upgrading our Screened 3D Cored-Sphere Echo framework or its relativistic AeST-like completion. First, arXiv:2312.08811v3 proposes an E_8 x E_8 dark electromagnetism symmetry breaking mechanism sourcing a MOND-like force from sqrt(mass), but it offers no covariant weak-field screening term, no calculation of tensor perturbation speed c_T, and no numerical comparison against galaxy rotation curves or Planck CMB acoustic peaks. Second, arXiv:2205.02746v6 explores qualitative thought experiments—including modified inertia for spacecraft and a horizon-scale CMB dipole—without formulating a covariant action that preserves Solar System Cassini and DE440 quadrupole limits (|Q_2| << 1.6e-27 s^-2) or reproduces our verified Saturn safety ratio of 67137.7.
+
+Third, arXiv:1204.6359v2 applies classical TeVeS to strong-lensing time delays in three double-image quasars (HE 2149-2745, FBQ J0951+2635, SBS 0909+532) to recover H_0. While time-delay cosmography is a useful lensing diagnostic, original TeVeS relies on a disformal metric relation between matter and Einstein frames that violates the GW170817 constraint |c_T/c - 1| < 1e-15 unless finely tuned, whereas our current screened scalar-vector action already satisfies c_T = c and PPN gamma = 1 (Phi = Psi) with M_eff(R) = R*V_tot^2/G. Furthermore, none of these works address the missing-mass discrepancy at galaxy cluster scales (where cluster_scale_boost = 1.0 remains frozen pending empirical X-ray/lensing calibration) nor supply a quantitative Boltzmann-code fit to the Planck CMB acoustic spectrum alongside the baseline SPARC (22.29 km/s), ETG (50.48 km/s), AWES (95.16% pass), and LITTLE THINGS (14.96 km/s) benchmarks.
+
+## 3. Single Refinement & Verdict (`HOLD_BASELINE`)
+Hold the frozen baseline equation and relativistic AeST-like action unchanged; note quasar strong-lensing time delays (e.g. HE 2149-2745) as a secondary consistency check alongside SLACS once cluster_scale_boost and K(Q) CMB dust-mode dynamics are quantitatively constrained.
