@@ -1,1 +1,2 @@
-{"cycle": 0, "dataset": "SPARC_LTG_175", "vizier_id": "J/AJ/152/157", "n_points": 3389, "oos_rmse_kms": 22.29, "status": "BASELINE_FROZEN"}{"cycle": 1, "timestamp_utc": "2026-11-28T02:13:04.169331+00:00", "vizier_id": "J/AJ/149/180", "dataset": "LITTLE_THINGS_Dwarfs_Oh2015", "model": "gemini-4-hydrogen (HIGH)", "rows": 7990, "verdict": "HOLD_BASELINE", "saturn_safe": true, "report": "history/report_cycle_1_J_AJ_149_180.md"}
+{"cycle": 0, "dataset": "SPARC_LTG_175", "vizier_id": "J/AJ/152/157", "status": "BASELINE_FROZEN"}
+{"cycle": 1, "dataset": "LITTLE_THINGS_Dwarfs_Oh2015", "vizier_id": "J/AJ/149/180", "status": "COMPLETED"}
