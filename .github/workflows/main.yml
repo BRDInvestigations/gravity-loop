@@ -20,8 +20,8 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install science and AI packages
-        run: python -m pip install --upgrade pip numpy pandas scipy requests "google-genai>=1.0.0,<3.0.0"
+      - name: Install science, astroquery, and AI packages
+        run: python -m pip install --upgrade pip numpy pandas scipy requests astropy astroquery "google-genai>=1.0.0,<3.0.0"
 
       - name: Crawl next dataset and test 3D Sphere Equation
         env:
