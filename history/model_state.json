@@ -6,6 +6,8 @@
   "beta": -0.0366,
   "y_disk_spiral": 0.435,
   "y_etg_spheroid": 0.854,
+  "cluster_scale_boost": 1.0,
+  "R_macro_kpc": 200.0,
   "accepted_upgrades": [
     "Baseline SPARC 175 LTG 5-fold CV (22.29 km/s RMSE)",
     "ETG old-stellar M/L = 0.854 via LOOCV (50.48 km/s RMSE)"
@@ -13,6 +15,46 @@
   "rejected_hypotheses": [
     "Linear gas-metallicity M/L boost on THINGS (+4.96 km/s worse OOS)"
   ],
+  "state_history": [],
+  "exhausted_keywords": [
+    "strong gravitational lensing Einstein radius",
+    "galaxy rotation curve HI"
+  ],
+  "last_benchmark_scores": {
+    "saturn_ratio": 67137.7,
+    "saturn_safe": true,
+    "awes_n": 289,
+    "awes_pass_pct": 95.16,
+    "awes_overshoot_rmse": 5.54,
+    "little_things_n": 15,
+    "little_things_rmse": 14.96
+  },
+  "regime_keywords": {
+    "ROTATION_CURVE": [
+      "galaxy rotation curve HI",
+      "dwarf galaxy kinematics rotation",
+      "low surface brightness galaxy rotation",
+      "Halpha Fabry-Perot rotation curves",
+      "spiral galaxy mass models HI",
+      "THINGS HI rotation curves mass models radial velocity"
+    ],
+    "GRAV_LENSING": [
+      "strong gravitational lensing Einstein radius",
+      "SLACS lens galaxies velocity dispersion",
+      "galaxy-galaxy weak lensing mass",
+      "gravitational lens mass-to-light ratio",
+      "SLACS lensing stellar mass Einstein radius photometry",
+      "galaxy-galaxy weak lensing excess surface density stellar mass"
+    ],
+    "GALAXY_CLUSTER": [
+      "galaxy cluster X-ray mass velocity dispersion",
+      "HIFLUGCS galaxy clusters gas mass",
+      "galaxy cluster weak lensing hydrostatic mass",
+      "Abell cluster velocity dispersion gas mass",
+      "galaxy cluster X-ray gas mass Mgas M500 hydrostatic",
+      "galaxy cluster X-ray gas mass Mgas M500 hydrostatic temperature"
+    ]
+  },
   "search_keywords_queue": [
     "galaxy rotation curve HI",
     "dwarf galaxy kinematics rotation",
