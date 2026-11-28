@@ -1,0 +1,11 @@
+# Loop Cycle #66 [RELATIVITY_ARXIV]: Relativity_CLASH_X_ray_gas_profiles (`ARXIV/CLASH_X_ray_gas_profiles_65`)
+*Source: `export.arxiv.org` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `6` | Benchmark Gate: `PASS [Saturn=67138x, CMB_R32=1.496, AWES=94.46%, LT=14.96km/s, SLACS_Abel=0.195dex, Clusters=0.06dex]`*
+
+## 1. Sources / Columns Identified
+arXiv literature digest (6 abstracts: 1405.7876v3, 1604.06120v1, 1912.07300v2, 1804.00664v3, 2307.06804v2, 1204.3630v2) reporting CLASH Chandra/XMM X-ray temperature Tx, electron density, M_gas, hydrostatic mass profiles, AMI SZ Y_X-M_gas scaling, cool-core ICM sloshing, 2D weak-lensing ellipticity (axis ratio 0.67 +- 0.07), and VLT+MUSE/Subaru+HST MACS J1206.2-0847 mass profiles; no raw machine-readable radial data tables are provided.
+
+## 2. Multi-Regime & Relativistic Assessment
+All six live Python gates pass on baseline v6.3 without dark matter: Solar System Cassini/DE440 screening achieves saturn_ratio = 67137.7 (> 100, keeping |Q_2| << 1.6e-27 s^-2), CMB ODE integration yields R_12 = 1.701 and R_32 = 1.496 (> 1.05), AWES 289 spirals pass at 94.46% (5.66 km/s overshoot RMSE), LITTLE THINGS 15 dwarfs give 14.96 km/s RMSE, SLACS 70 Abel-projected strong lenses yield 0.195 dex RMSE under PPN gamma = 1 (Phi = Psi), and 306 X-ray/Planck clusters yield 0.060 dex overall RMSE (186 train = 0.069 dex; 120 holdout = 0.040 dex; obs/pred median = 1.008). The CLASH abstracts highlight two non-gravitational systematics relevant to Pillar 6 and Pillar 2: (1) XMM Tx drops systematically relative to Chandra Tx beyond ~200 kpc while enclosed M_gas remains identical, whereas Chandra HSE-to-lensing ratios are flat over 0.3-0.8 Mpc, and (2) 2D weak-lensing projections exhibit 5-sigma triaxiality (axis ratio 0.67) and outskirts filaments (d ln Sigma / d ln R ~ -1 beyond 1 Mpc/h in MACS J1206). Because these qualitative summaries lack tabular M_gas(r), Tx(r), and Sigma(R) arrays for out-of-sample cross-validation, no universal parameter shift is justified.
+
+## 3. Single Refinement & Verdict (`HOLD_BASELINE`)
+Hold all universal baseline parameters unchanged and queue raw CLASH/X-COP radial M_gas(r) and lensing Sigma(R) tables for an out-of-sample test of triaxial 2D Abel projection and Chandra-calibrated hydrostatic bias without introducing per-cluster free parameters.
