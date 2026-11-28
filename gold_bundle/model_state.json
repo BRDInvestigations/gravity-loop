@@ -1,5 +1,5 @@
 {
-  "equation_version": "v6.0_TextbookEngine_5Pillar_ODE_Abel_Echo",
+  "equation_version": "v6.1_TextbookEngine_5Pillar_ODE_Abel_Echo",
   "g_dag_ms2": 1.28825e-10,
   "g_screen_ms2": 9.625e-10,
   "kappa": 0.5492,
@@ -39,11 +39,11 @@
   ],
   "mirror_health": {
     "vizier.cfa.harvard.edu": 30,
-    "vizier.nao.ac.jp": -28,
-    "vizier.china-vo.org": -28,
+    "vizier.nao.ac.jp": -30,
+    "vizier.china-vo.org": -30,
     "vizier.idia.ac.za": -2,
-    "vizier.iucaa.ernet.in": -28,
-    "vizier.cds.unistra.fr": -30
+    "vizier.iucaa.ernet.in": -30,
+    "vizier.u-strasbg.fr": -6
   },
   "last_benchmark_scores": {
     "saturn_ratio": 67137.7,
@@ -80,7 +80,9 @@
       "dwarf HI kinematics",
       "DiskMass kinematics",
       "DiskMass rotation curves",
-      "GHASP rotation curves"
+      "GHASP rotation curves",
+      "3D-Barolo HI",
+      "Verheijen Ursa Major"
     ],
     "GRAV_LENSING": [
       "strong gravitational lensing Einstein radius",
@@ -103,7 +105,12 @@
       "SLACS lens mass",
       "SL2S lens",
       "SLACS Einstein radius",
-      "CLASH cluster gas lensing"
+      "CLASH cluster gas lensing",
+      "Auger SLACS",
+      "Bolton SLACS",
+      "Sonnenfeld SL2S",
+      "Shu BELLS",
+      "Einstein radius dispersion"
     ],
     "GALAXY_CLUSTER": [
       "galaxy cluster X-ray mass velocity dispersion",
@@ -118,7 +125,16 @@
       "Chandra cluster mass",
       "XMM cluster hydrostatic",
       "Planck SZ clusters",
-      "cluster hydrostatic gas mass"
+      "cluster hydrostatic gas mass",
+      "Vikhlinin cluster M500",
+      "Lovisari cluster Mgas",
+      "Mantz cluster gas",
+      "HIFLUGCS M500",
+      "Planck SZ M500",
+      "MCXC cluster M500",
+      "Chandra cluster Mgas",
+      "X-COP hydrostatic mass",
+      "HIFLUGCS cluster gas mass"
     ],
     "RELATIVITY_ARXIV": [
       "relativistic MOND CMB gravitational waves",
@@ -133,7 +149,8 @@
       "Skordis Zlosnik CMB",
       "Skordis Zlosnik AeST CMB",
       "aether scalar tensor lensing clusters",
-      "screened modified gravity galaxy clusters"
+      "screened modified gravity galaxy clusters",
+      "X-COP hydrostatic mass"
     ]
   },
   "search_keywords_queue": [

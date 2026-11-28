@@ -1,6 +1,6 @@
 # Live 5-Pillar Self-Rectifying Model Scoreboard
 
-*Last Updated (UTC): `2026-11-28 11:17` | Version: `v6.0_TextbookEngine_5Pillar_ODE_Abel_Echo`*
+*Last Updated (UTC): `2026-11-28 11:47` | Version: `v6.1_TextbookEngine_5Pillar_ODE_Abel_Echo`*
 
 ## Active Universal Constants (Zero Per-Object Tuning)
 | Parameter | Current Value | Role |
