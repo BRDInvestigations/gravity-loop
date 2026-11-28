@@ -1,0 +1,18 @@
+{
+  "timestamp_utc": "2026-11-28T09:35:57.307680+00:00",
+  "cycles_attempted": 4,
+  "cycles_succeeded": 4,
+  "503_spikes": 9,
+  "429_switches": 0,
+  "json_latex_repairs": 0,
+  "mirror_failures": [
+    "vizier.nao.ac.jp",
+    "vizier.china-vo.org",
+    "vizier.nao.ac.jp",
+    "vizier.china-vo.org",
+    "vizier.iucaa.ernet.in",
+    "vizier.cds.unistra.fr"
+  ],
+  "prefilter_skips": [],
+  "exceptions": []
+}

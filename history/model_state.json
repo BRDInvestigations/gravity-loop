@@ -33,15 +33,16 @@
     "spiral galaxy mass models HI",
     "THINGS HI rotation curves mass models radial velocity",
     "GHASP Halpha rotation curves mass models",
-    "GHASP Halpha Fabry-Perot rotation curves mass models"
+    "GHASP Halpha Fabry-Perot rotation curves mass models",
+    "DiskMass Survey Halpha HI rotation curves baryonic mass models"
   ],
   "mirror_health": {
-    "vizier.cfa.harvard.edu": 12,
-    "vizier.nao.ac.jp": 0,
-    "vizier.china-vo.org": 0,
+    "vizier.cfa.harvard.edu": 30,
+    "vizier.nao.ac.jp": -8,
+    "vizier.china-vo.org": -8,
     "vizier.idia.ac.za": -2,
-    "vizier.iucaa.ernet.in": -4,
-    "vizier.cds.unistra.fr": -8
+    "vizier.iucaa.ernet.in": -8,
+    "vizier.cds.unistra.fr": -12
   },
   "last_benchmark_scores": {
     "saturn_ratio": 67137.7,
@@ -72,7 +73,8 @@
       "Fabry-Perot kinematics",
       "dwarf HI kinematics",
       "DiskMass kinematics",
-      "DiskMass rotation curves"
+      "DiskMass rotation curves",
+      "GHASP rotation curves"
     ],
     "GRAV_LENSING": [
       "strong gravitational lensing Einstein radius",
@@ -91,7 +93,8 @@
       "Einstein radius lens",
       "CASTLES gravitational lens",
       "weak lensing shear",
-      "CLASH lensing mass"
+      "CLASH lensing mass",
+      "SLACS lens mass"
     ],
     "GALAXY_CLUSTER": [
       "galaxy cluster X-ray mass velocity dispersion",
@@ -115,7 +118,9 @@
       "Cassini Solar System quadrupole modified gravity",
       "aether scalar tensor theory dark matter",
       "AeST cosmology CMB",
-      "AeST CMB lensing"
+      "AeST CMB lensing",
+      "AeST CMB perturbations",
+      "Skordis Zlosnik CMB"
     ]
   },
   "search_keywords_queue": [

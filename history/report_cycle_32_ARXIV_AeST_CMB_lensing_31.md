@@ -1,0 +1,11 @@
+# Loop Cycle #32 [RELATIVITY_ARXIV]: Relativity_AeST_CMB_lensing (`ARXIV/AeST_CMB_lensing_31`)
+*Source: `export.arxiv.org` | Model: `gemini-4-hydrogen (HIGH, Key #1)` | Items/Rows: `6` | Benchmark Gate: `PASS [Saturn=67138x, AWES=95.16% (n=289), LT_RMSE=14.96km/s (n=15)]`*
+
+## 1. Sources / Columns Identified
+arXiv literature digest (6 abstracts: arXiv:2406.08919v3, arXiv:1902.05141v1, arXiv:1101.2234v2, arXiv:1403.3569v1, arXiv:2209.07395v2, arXiv:0911.0612v1); no tabular baryonic kinematics, X-ray gas profiles, or individual lens Einstein-radius data columns present.
+
+## 2. Multi-Regime & Relativistic Assessment
+The retrieved arXiv digest discusses Rubin/LSST strong-lensing forecasts (w0-wa constraints, lensed SNe Ia, single-deflector kinematics), CMB lensing bispectra, and the Planck PR4 ISW-lensing cross-correlation likelihood, rather than providing direct empirical tests or numerical parameterisations of AeST or our screened 3D cored-sphere echo model. Consequently, no quantitative evidence warrants altering the baseline parameters (g_dag = 1.28825e-10 m/s^2, g_screen = 9.625e-10 m/s^2, cluster_scale_boost = 1.0, R_macro_kpc = 200.0). Live Python benchmarks remain intact: SPARC 175 LTG 5-fold CV RMSE = 22.29 km/s, ETG LOOCV RMSE = 50.48 km/s, AWES N=289 pass rate = 95.16% (overshoot RMSE = 5.54 km/s), LITTLE THINGS N=15 RMSE = 14.96 km/s, and Solar System saturn_ratio = 67137.7 (g_Sun/g_screen >> 100, satisfying Cassini and the 2026 DE440 quadrupole bound |Q_2| << 1.6e-27 s^-2). Relativistically, the Planck PR4 ISW-lensing likelihood (arXiv:2209.07395v2) and CMB lensing reviews highlight that any viable dust-like scalar-vector sector K(Q) must preserve Phi = Psi (PPN gamma = 1) and reproduce late-time potential decay rates so the ISW-lensing cross-correlation and ~5.4x primordial acoustic enhancement remain consistent with Planck without violating GW170817 (|c_T/c - 1| < 1e-15) or BBN.
+
+## 3. Single Refinement & Verdict (`HOLD_BASELINE`)
+Hold all weak-field and macro-scale parameters at baseline while enforcing that the relativistic dust-like K(Q) expansion reproduces both the Planck CMB lensing power spectrum and the PR4 ISW-lensing cross-correlation (evolution of Phi + Psi) without modifying tensor propagation speed c_T = c.

@@ -1,0 +1,11 @@
+# Loop Cycle #35 [RELATIVITY_ARXIV]: Relativity_AeST_CMB_perturbations (`ARXIV/AeST_CMB_perturbations_35`)
+*Source: `export.arxiv.org` | Model: `gemini-4-hydrogen (HIGH, Key #2)` | Items/Rows: `6` | Benchmark Gate: `PASS [Saturn=67138x, AWES=95.16% (n=289), LT_RMSE=14.96km/s (n=15)]`*
+
+## 1. Sources / Columns Identified
+arXiv metadata digest (arXiv ID, submission date, title, abstract) across six CMB cosmology papers covering second-order recombination bispectra (1212.6968v2, 1212.3573v1), CMB weak lensing deflections from scalar-vector-tensor perturbations (1403.3569v1), Planck foreground component separation (1808.05224v2), small-scale damping-tail new physics for the Hubble tension (2503.20002v2), and compensated isocurvature perturbations (1107.5047v2).
+
+## 2. Multi-Regime & Relativistic Assessment
+None of the retrieved abstracts present AeST-specific Boltzmann solutions or empirical rotation/lensing tables; thus no parameter update is justified. Reported diagnostics include l_max = 2000 recombination bispectrum F_NL = 3.19 (S/N = 0.69), ~6 sigma Hubble tension damping-tail sensitivity, and < 10% cluster baryon-fraction limits on compensated isocurvature perturbations (CIPs). Against our five relativistic and observational pillars: (1) GW170817 remains satisfied identically (c_T = c) by the minimal Einstein-Hilbert + unit-timelike aether kinetic coupling; (2) 2026 Cassini and DE440 bounds hold with saturn_ratio = 67137.7 >> 100 and |Q_2| << 1.6e-27 s^-2; (3) PPN gamma = 1 (Phi = Psi) preserves weak-lensing and CMB-lensing deflection consistency for scalar, vector, and tensor modes as reviewed in 1403.3569v1; (4) galaxy clusters remain at cluster_scale_boost = 1.0 (R_macro_kpc = 200.0) without violating the < 10% CIP cluster baryon-fraction constraint; and (5) Planck CMB acoustic peaks and the high-l damping tail (2503.20002v2) require the covariant dust-like K(Q) sector to reproduce ~5.4x effective gravitational enhancement at recombination without altering BBN or inducing excess non-Gaussianity.
+
+## 3. Single Refinement & Verdict (`HOLD_BASELINE`)
+Hold all baseline weak-field parameters unchanged and target explicit AeST linear/second-order Boltzmann calculations of K(Q) in the Planck damping tail (l ~ 1000-2000) and CMB weak-lensing deflection power spectrum to verify consistency with 2503.20002v2 and 1403.3569v1.
